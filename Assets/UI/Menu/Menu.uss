@@ -1,0 +1,45 @@
+:root {
+    --ink: #191b19;
+    --surface: #2c302b;
+    --steel: #42473d;
+    --sand: #c4bba5;
+    --paper: #f5f2e9;
+    --signal: #f2c54b;
+    --unit: #c7564c;
+    --target: 48px;
+    background-color: var(--ink);
+    color: var(--paper);
+    flex-grow: 1;
+    font-size: 17px;
+}
+.safe { flex-grow: 1; }
+.header { flex-direction: row; align-items: center; height: 54px; padding-left: 20px; padding-right: 20px; border-bottom-width: 1px; border-bottom-color: var(--steel); }
+.insignia { width: 8px; height: 21px; background-color: var(--unit); margin-right: 8px; }
+.brand { font-size: 22px; -unity-font-style: bold; letter-spacing: 1px; color: var(--paper); }
+.breadcrumb { color: var(--sand); flex-grow: 1; -unity-text-align: middle-right; }
+.scroll { flex-grow: 1; }
+.stage { align-self: center; width: 100%; max-width: 1250px; flex-direction: row; padding: 16px; }
+.portrait { width: 40%; min-height: 340px; background-image: url("Soldat.jpg"); background-size: cover; background-position: center top; background-repeat: no-repeat; justify-content: flex-end; background-color: var(--surface); margin-right: 16px; }
+.caption { padding: 8px 16px; background-color: rgba(24,26,23,0.93); border-left-width: 4px; border-left-color: var(--unit); }
+.eyebrow { color: var(--sand); font-size: 12px; letter-spacing: 1px; }
+.hero-name { color: var(--paper); font-size: 24px; -unity-font-style: bold; }
+.desk { flex-grow: 1; flex-basis: 0; }
+.heading { font-size: 32px; color: var(--paper); -unity-font-style: bold; margin-bottom: 8px; }
+.group { flex-direction: row; flex-wrap: wrap; }
+.group > Button { width: 47%; flex-grow: 1; }
+Button { color: var(--paper); background-color: var(--surface); border-color: var(--steel); border-width: 1px; border-radius: 0; margin: 2px; padding: 6px 12px; min-height: var(--target); white-space: normal; -unity-text-align: middle-left; font-size: 17px; }
+Button:hover { background-color: var(--steel); }
+Button:focus { border-color: var(--signal); }
+Button:active { background-color: var(--sand); color: var(--ink); }
+Button.primary { background-color: var(--signal); color: var(--ink); -unity-font-style: bold; }
+Button.primary:hover, Button.primary:focus { background-color: #ffdb73; border-color: var(--paper); }
+Button.primary:active { background-color: var(--sand); }
+.detail { color: var(--sand); white-space: normal; margin: 6px 2px 12px 2px; }
+.overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(12,14,12,0.84); align-items: center; justify-content: center; }
+.dialog { width: 86%; max-width: 460px; max-height: 80%; background-color: var(--surface); padding: 16px; border-top-width: 3px; border-top-color: var(--signal); }
+.dialog-head { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.modal-title { flex-grow: 1; color: var(--paper); font-size: 22px; -unity-font-style: bold; }
+#close { width: var(--target); -unity-text-align: middle-center; font-size: 24px; }
+.compact .stage { flex-direction: column; }
+.compact .portrait { width: 100%; min-height: 140px; height: 140px; margin-right: 0; margin-bottom: 8px; background-position: center 10%; }
+.compact .desk { flex-basis: auto; }

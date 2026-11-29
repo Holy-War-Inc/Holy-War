@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Menu.uss" />
+    <ui:VisualElement name="safe" class="safe">
+        <ui:VisualElement class="header">
+            <ui:VisualElement class="insignia" />
+            <ui:Label text="HOLY WAR" class="brand" />
+            <ui:Label name="breadcrumb" class="breadcrumb" />
+        </ui:VisualElement>
+        <ui:ScrollView name="scroll" class="scroll">
+            <ui:VisualElement class="stage">
+                <ui:VisualElement class="portrait">
+                    <ui:VisualElement class="caption">
+                        <ui:Label text="ШТАТНЫЙ ОПЕРАТОР" class="eyebrow" />
+                        <ui:Label text="Боец" class="hero-name" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="desk" class="desk">
+                    <ui:Label name="heading" class="heading" />
+                    <ui:VisualElement name="content" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:ScrollView>
+    </ui:VisualElement>
+    <ui:VisualElement name="overlay" class="overlay" picking-mode="Position">
+        <ui:VisualElement class="dialog">
+            <ui:VisualElement class="dialog-head">
+                <ui:Label name="modal-title" class="modal-title" />
+                <ui:Button name="close" text="×" tooltip="Закрыть" />
+            </ui:VisualElement>
+            <ui:ScrollView name="choices" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
