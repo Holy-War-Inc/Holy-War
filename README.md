@@ -6,7 +6,7 @@ Unity-проект на **6000.3.29f1 (Unity 6.3 LTS)** с Universal Render Pipe
 
 Добавьте корень репозитория в Unity Hub и откройте его указанной версией редактора. Для Android установите Android Build Support вместе с Android SDK & NDK Tools и OpenJDK. Unity восстановит пакеты и создаст локальный кэш при первом импорте.
 
-В Build Profiles → Scene List включены по порядку `Bootstrap`, `MainMenu` (будущее лобби), `TestRange` и `GreyboxMatch`. Это заготовки без игровой логики. Код размещается в `Assets/Scripts` по системам, тесты в `Assets/Tests`, ресурсы в `Assets/Art` и `Assets/Audio`.
+В Build Profiles → Scene List включены по порядку `Bootstrap`, `MainMenu`, `TestRange` и `GreyboxMatch`. Bootstrap открывает общий каркас меню в MainMenu. Оформление и подключение панелей описаны в [дизайн-системе](docs/design-system.md). Код размещается в `Assets/Scripts` по системам, тесты в `Assets/Tests`, ресурсы в `Assets/Art` и `Assets/Audio`.
 
 ## Android
 
