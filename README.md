@@ -2,6 +2,8 @@
 
 Unity-проект на **6000.3.29f1 (Unity 6.3 LTS)** с Universal Render Pipeline и Input System. Версия редактора записана в `ProjectSettings/ProjectVersion.txt`, версии пакетов закреплены в `Packages/manifest.json` и `Packages/packages-lock.json`.
 
+[Справочник проекта в Word](docs/project-guide.docx) описывает назначение файлов, ресурсов, сцен и настроек Unity.
+
 ## Открытие проекта
 
 Добавьте корень репозитория в Unity Hub и откройте его указанной версией редактора. Для Android установите Android Build Support вместе с Android SDK & NDK Tools и OpenJDK. Unity восстановит пакеты и создаст локальный кэш при первом импорте.

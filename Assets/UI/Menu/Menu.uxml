@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="MatchSetup" src="MatchSetup.uxml" />
     <Style src="Menu.uss" />
     <ui:VisualElement name="safe" class="safe">
         <ui:VisualElement class="header">
@@ -16,7 +17,9 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="desk" class="desk">
                     <ui:Label name="heading" class="heading" />
-                    <ui:VisualElement name="content" />
+                    <ui:VisualElement name="content">
+                        <ui:Instance template="MatchSetup" name="match-setup" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:ScrollView>

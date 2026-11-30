@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Menu.uss" />
+    <ui:VisualElement class="arrival">
+        <ui:VisualElement class="arrival-sheet">
+            <ui:VisualElement class="map-art" />
+            <ui:VisualElement class="map-info">
+                <ui:Label text="HOLY WAR   /   ПРОТОТИП КАРТЫ" class="section-label" />
+                <ui:Label name="arrival-map" class="card-title" />
+                <ui:Label name="arrival-mode" class="card-copy" />
+                <ui:Button name="return-lobby" text="В лобби" class="primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

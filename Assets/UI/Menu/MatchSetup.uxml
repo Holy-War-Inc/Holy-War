@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="setup-columns">
+        <ui:VisualElement class="setup-column">
+            <ui:Label text="РЕЖИМ" class="section-label" />
+            <ui:Button name="tdm" class="choice-card">
+                <ui:Label picking-mode="Ignore" name="mode-state" class="choice-state" />
+                <ui:Label picking-mode="Ignore" name="mode-name" class="card-title" />
+                <ui:Label picking-mode="Ignore" name="mode-rules" class="card-copy" />
+            </ui:Button>
+            <ui:Button name="locked-mode" class="locked-card">
+                <ui:Label picking-mode="Ignore" text="Контроль точек" class="locked-title" />
+                <ui:Label picking-mode="Ignore" text="5 × 5  ·  В разработке. Удерживайте зоны. Побеждает команда с большим счётом." class="card-copy" />
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement class="setup-column">
+            <ui:Label text="КАРТА" class="section-label" />
+            <ui:Button name="greybox" class="choice-card map-card">
+                <ui:VisualElement class="map-art" picking-mode="Ignore" />
+                <ui:VisualElement picking-mode="Ignore" class="map-info">
+                    <ui:Label picking-mode="Ignore" name="map-state" class="choice-state" />
+                    <ui:Label picking-mode="Ignore" name="map-name" class="card-title" />
+                    <ui:Label picking-mode="Ignore" text="Схема компактной арены для двух команд. Уровень в разработке." class="card-copy" />
+                </ui:VisualElement>
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement class="setup-actions">
+        <ui:Button name="discard" text="Назад" />
+        <ui:Button name="confirm" text="Подтвердить выбор" class="primary" />
+    </ui:VisualElement>
+</ui:UXML>
