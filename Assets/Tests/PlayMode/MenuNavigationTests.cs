@@ -78,6 +78,74 @@ public class MenuNavigationTests
         Assert.That(router.Current, Is.EqualTo(MenuScreen.Loadout));
     }
 
+    [UnityTest]
+    public IEnumerator DraftRequiresBothChoicesAndBackDiscardsIt()
+    {
+        router.SetSelection(null, null);
+        Assert.That(root.Q<Button>("launch").enabledSelf, Is.False);
+        Submit(root.Q<Button>("edit-match"));
+        yield return AfterTransition;
+        Assert.That(root.Q<Button>("locked-mode").enabledInHierarchy, Is.False);
+        var confirm = root.Q<Button>("confirm");
+        Assert.That(confirm.enabledInHierarchy, Is.False);
+        Submit(root.Q<Button>("tdm"));
+        Assert.That(confirm.enabledInHierarchy, Is.False);
+        Submit(root.Q<Button>("greybox"));
+        Assert.That(confirm.enabledInHierarchy, Is.True);
+        Submit(root.Q<Button>("discard"));
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+        Assert.That(router.Mode, Is.Null);
+        Assert.That(router.Map, Is.Null);
+        Assert.That(root.Q<Button>("launch").enabledSelf, Is.False);
+
+        foreach (var pair in new[] { ("Контроль точек", "Greybox"), ("Командный бой", "Другая карта") })
+        {
+            router.SetSelection(pair.Item1, pair.Item2);
+            Assert.That(root.Q<Button>("launch").enabledSelf, Is.False);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator ConfirmedSelectionReachesMatchSceneAndReturnsToLobby()
+    {
+        router.SetSelection(null, null);
+        Submit(root.Q<Button>("edit-match"));
+        yield return AfterTransition;
+        Submit(root.Q<Button>("greybox"));
+        Submit(root.Q<Button>("tdm"));
+        Submit(root.Q<Button>("confirm"));
+        var config = MatchConfig.TeamDeathmatch;
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+        Assert.That(root.Q<Label>("launch-title").text, Does.Contain(config.Mode).And.Contain(config.Map));
+        yield return AfterTransition;
+        Submit(root.Q<Button>("edit-match"));
+        Assert.That(root.Q<Button>("confirm").enabledSelf, Is.True);
+        Assert.That(root.Q<Button>("tdm").ClassListContains("chosen"), Is.True);
+        Assert.That(root.Q<Button>("greybox").ClassListContains("chosen"), Is.True);
+        yield return AfterTransition;
+        Submit(root.Q<Button>("discard"));
+        yield return AfterTransition;
+        Submit(root.Q<Button>("launch"));
+        yield return AwaitScene("GreyboxMatch");
+        Assert.That(MatchConfig.Active, Is.SameAs(config));
+        var briefing = Object.FindAnyObjectByType<MatchArrival>().GetComponent<UIDocument>().rootVisualElement;
+        Assert.That(briefing.Q<Label>("arrival-mode").text, Does.Contain(config.Mode).And.Contain(config.Format));
+        Submit(briefing.Q<Button>("return-lobby"));
+        yield return AwaitScene("MainMenu");
+        router = Object.FindAnyObjectByType<MenuRouter>();
+        Assert.That(router.Mode, Is.EqualTo(config.Mode));
+        Assert.That(router.Map, Is.EqualTo(config.Map));
+    }
+
+    static IEnumerator AwaitScene(string scene)
+    {
+        double deadline = Time.realtimeSinceStartupAsDouble + 10;
+        while (SceneManager.GetActiveScene().name != scene && Time.realtimeSinceStartupAsDouble < deadline)
+            yield return null;
+        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(scene));
+        yield return null;
+    }
+
     [Test]
     public void StatusRendererReplacesPreviousContentAndOffersRetry()
     {

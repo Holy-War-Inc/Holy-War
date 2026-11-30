@@ -2,22 +2,26 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace HolyWar.UI
 {
-    public enum MenuScreen { Lobby, Loadout, Operator, Settings, Tasks, Result }
+    public enum MenuScreen { Lobby, Loadout, Operator, Settings, Tasks, Result, MatchSetup }
     public enum ContentState { Ready, Loading, Empty, Error }
 
     [RequireComponent(typeof(UIDocument))]
     public sealed class MenuRouter : MonoBehaviour
     {
-        static readonly string[] Titles = { "Лобби", "Снаряжение", "Оператор", "Настройки", "Задания", "Результат" };
+        static readonly string[] Titles = { "Лобби", "Снаряжение", "Оператор", "Настройки", "Задания", "Результат", "Параметры матча" };
         readonly Stack<MenuScreen> history = new();
         readonly Dictionary<MenuScreen, Action<VisualElement>> panels = new();
         VisualElement root, safe, content, overlay;
         ScrollView scroll, choices;
         Button close;
+        MatchSetupView matchSetup;
+        VisualElement setupElement;
+        bool launching;
         Focusable returnFocus;
         InputAction escape;
         double nextInput;
@@ -34,6 +38,17 @@ namespace HolyWar.UI
             scroll = root.Q<ScrollView>("scroll");
             choices = root.Q<ScrollView>("choices");
             content = root.Q("content");
+            var instance = root.Q("match-setup");
+            if (instance != null && instance != setupElement)
+            {
+                setupElement = instance;
+                matchSetup = new MatchSetupView(instance, ConfirmSelection, Back);
+            }
+            if (Mode == null && Map == null && MatchConfig.Active != null)
+            {
+                Mode = MatchConfig.Active.Mode;
+                Map = MatchConfig.Active.Map;
+            }
             close = root.Q<Button>("close");
             close.clicked += CloseModal;
             overlay.style.display = DisplayStyle.None;
@@ -99,7 +114,7 @@ namespace HolyWar.UI
 
         public void Open(MenuScreen screen)
         {
-            if (HasModal || screen == Current || !AcceptInput()) return;
+            if (launching || HasModal || screen == Current || !AcceptInput()) return;
             history.Push(Current);
             Current = screen;
             Draw();
@@ -107,6 +122,7 @@ namespace HolyWar.UI
 
         public void Back()
         {
+            if (launching) return;
             if (HasModal) { CloseModal(); return; }
             if (history.Count == 0 || !AcceptInput()) return;
             Current = history.Pop();
@@ -115,7 +131,7 @@ namespace HolyWar.UI
 
         public bool ShowModal(string title, Action<VisualElement> populate)
         {
-            if (HasModal || !AcceptInput()) return false;
+            if (launching || HasModal || !AcceptInput()) return false;
             choices.Clear();
             populate(choices.contentContainer);
             root.Q<Label>("modal-title").text = title;
@@ -188,29 +204,81 @@ namespace HolyWar.UI
             root.Q(className: "portrait").style.display = Current == MenuScreen.Operator ? DisplayStyle.Flex : DisplayStyle.None;
             if (panels.TryGetValue(Current, out var render)) render(content);
             else DrawDefaultPanel();
-            if (Current != MenuScreen.Lobby) ActionButton(content, "Назад", Back);
+            if (Current != MenuScreen.Lobby && Current != MenuScreen.MatchSetup) ActionButton(content, "Назад", Back);
             if (!HasModal) content.Q<Button>()?.Focus();
+        }
+
+        void ConfirmSelection(string mode, string map)
+        {
+            if (Current != MenuScreen.MatchSetup || HasModal || !AcceptInput() ||
+                MatchConfig.Resolve(mode, map) == null) return;
+            SetSelection(mode, map);
+            history.Clear();
+            Current = MenuScreen.Lobby;
+            Draw();
+        }
+
+        void DrawLaunchCard()
+        {
+            var config = MatchConfig.Resolve(Mode, Map);
+            var card = new VisualElement();
+            card.AddToClassList("launch-card");
+            content.Add(card);
+            var art = new VisualElement();
+            art.AddToClassList("map-art");
+            art.AddToClassList("launch-art");
+            card.Add(art);
+            var info = new VisualElement();
+            info.AddToClassList("launch-info");
+            card.Add(info);
+            var title = new Label((Mode ?? "Режим не выбран") + "   /   " + (Map ?? "Карта не выбрана"));
+            title.name = "launch-title";
+            title.AddToClassList("launch-title");
+            info.Add(title);
+            var detail = new Label(config == null ? "Для запуска выберите режим и карту." :
+                $"{config.Format}   ·   До {config.ScoreLimit} очков   ·   {config.TimeLimitMinutes} мин");
+            detail.AddToClassList("card-copy");
+            info.Add(detail);
+            var actions = new VisualElement();
+            actions.AddToClassList("launch-actions");
+            content.Add(actions);
+            ActionButton(actions, "Параметры матча", () => Open(MenuScreen.MatchSetup)).name = "edit-match";
+            var launch = ActionButton(actions, "В БОЙ", StartMatch);
+            launch.name = "launch";
+            launch.AddToClassList("primary");
+            launch.SetEnabled(config != null);
+        }
+
+        void StartMatch()
+        {
+            var config = MatchConfig.Resolve(Mode, Map);
+            if (config == null || Current != MenuScreen.Lobby || launching || HasModal || !AcceptInput()) return;
+            if (!Application.CanStreamedLevelBeLoaded(config.ScenePath))
+            {
+                RenderState(content, ContentState.Error, "Сцена выбранной карты отсутствует в сборке.", Draw);
+                return;
+            }
+            launching = true;
+            MatchConfig.Active = config;
+            RenderState(content, ContentState.Loading, config.Mode + "   /   " + config.Map);
+            SceneManager.LoadSceneAsync(config.ScenePath);
         }
 
         void DrawDefaultPanel()
         {
             if (Current == MenuScreen.Lobby)
             {
-                Detail(content, (Mode ?? "Режим не выбран") + "   /   " + (Map ?? "Карта не выбрана"));
-                ActionButton(content, "Параметры матча", () => ShowModal("Параметры матча", box =>
-                {
-                    Detail(box, "Командный бой   /   Greybox");
-                    ActionButton(box, "Выбрать", () =>
-                    {
-                        CloseModal();
-                        if (!HasModal) SetSelection("Командный бой", "Greybox");
-                    }).AddToClassList("primary");
-                })).AddToClassList("primary");
+                DrawLaunchCard();
                 var group = new VisualElement();
                 group.AddToClassList("group");
                 content.Add(group);
                 foreach (MenuScreen screen in Enum.GetValues(typeof(MenuScreen)))
-                    if (screen != MenuScreen.Lobby) ActionButton(group, Titles[(int)screen], () => Open(screen));
+                    if (screen != MenuScreen.Lobby && screen != MenuScreen.MatchSetup) ActionButton(group, Titles[(int)screen], () => Open(screen));
+                return;
+            }
+            if (Current == MenuScreen.MatchSetup)
+            {
+                matchSetup.Show(content, Mode, Map);
                 return;
             }
             string message = Current switch {
