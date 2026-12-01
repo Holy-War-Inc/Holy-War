@@ -1,5 +1,5 @@
 {
     "name": "HolyWar.Menu.PlayModeTests",
-    "references": ["HolyWar.Menu", "Unity.InputSystem"],
+    "references": ["HolyWar.Menu", "Unity.InputSystem", "HolyWar.Gameplay"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

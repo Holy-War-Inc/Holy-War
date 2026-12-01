@@ -1,0 +1,121 @@
+using System.Collections;
+using HolyWar.Gameplay;
+using HolyWar.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+public class DeathmatchTests
+{
+    [TestCase(0, MatchOutcome.Victory)]
+    [TestCase(1, MatchOutcome.Defeat)]
+    public void DecidingEliminationFreezesScoreAndClock(int attacker, MatchOutcome expected)
+    {
+        var match = new Deathmatch(1, 1, 60);
+        Assert.That(match.Phase, Is.EqualTo(MatchPhase.Loading));
+        match.Start();
+        Eliminate(match, attacker);
+        float elapsed = match.Elapsed;
+        match.Advance(100);
+        Assert.That(match.Shoot(attacker, 1 - attacker), Is.False);
+        Assert.That(match.Phase, Is.EqualTo(MatchPhase.Completed));
+        Assert.That(match.Outcome, Is.EqualTo(expected));
+        Assert.That(match.Elapsed, Is.EqualTo(elapsed));
+        Assert.That(match.Kills, Is.EqualTo(match.Allies));
+        Assert.That(match.Deaths, Is.EqualTo(match.Enemies));
+    }
+
+    [TestCase(-1, MatchOutcome.Draw)]
+    [TestCase(0, MatchOutcome.Victory)]
+    [TestCase(1, MatchOutcome.Defeat)]
+    public void TimeoutIncludesDownTimeAndUsesTeamScores(int attacker, MatchOutcome expected)
+    {
+        var match = new Deathmatch(1, 5, 30);
+        match.Start();
+        if (attacker >= 0) Eliminate(match, attacker);
+        match.Advance(100);
+        Assert.That(match.Elapsed, Is.EqualTo(30));
+        Assert.That(match.Phase, Is.EqualTo(MatchPhase.Completed));
+        Assert.That(match.Outcome, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void DeadPlayerRespawnsOnceAndCannotScoreWhileDown()
+    {
+        var match = new Deathmatch(1, 5, 60);
+        match.Start();
+        Eliminate(match, 1);
+        Assert.That(match.Phase, Is.EqualTo(MatchPhase.PlayerDown));
+        Assert.That(match.Shoot(0, 1), Is.False);
+        match.Advance(Deathmatch.RespawnDelay);
+        Assert.That(match.Phase, Is.EqualTo(MatchPhase.InProgress));
+        Assert.That(match[0].Health, Is.EqualTo(Deathmatch.MaxHealth));
+        Assert.That(match.Deaths, Is.EqualTo(1));
+    }
+
+    static void Eliminate(Deathmatch match, int attacker)
+    {
+        for (int i = 0; i < Deathmatch.MaxHealth; i++)
+        {
+            match.Advance(3);
+            Assert.That(match.Shoot(attacker, attacker), Is.False);
+            Assert.That(match.Shoot(attacker, 1 - attacker), Is.True);
+            Assert.That(match.Shoot(attacker, 1 - attacker), Is.False);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator PointerAttackResultReplayAndExit()
+    {
+        yield return SceneManager.LoadSceneAsync("GreyboxMatch");
+        var arena = Object.FindAnyObjectByType<GreyboxArena>();
+        var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        var field = hud.Q("arena");
+        yield return WaitFor(() => hud.Q<Label>("clock").text?.Contains(":") == true);
+
+        Transform target = arena.transform.Find("Бот 5");
+        for (int i = 0; i < Deathmatch.MaxHealth; i++)
+        {
+            var p = Camera.main.WorldToViewportPoint(target.position);
+            var local = new Vector2(p.x * field.layout.width, (1 - p.y) * field.layout.height);
+            using var press = PointerDownEvent.GetPooled(new Event {
+                type = EventType.MouseDown, button = 0, mousePosition = field.LocalToWorld(local)
+            });
+            press.target = field;
+            field.SendEvent(press);
+            yield return new WaitForSeconds(.35f);
+        }
+        Assert.That(target.gameObject.activeSelf, Is.False);
+        Assert.That(hud.Q<Label>("score").text, Does.StartWith("1  :"));
+        // Advance the live arena with normal simulation steps to play out both teams.
+        for (int step = 0; step < 2000; step++) arena.Step(.25f);
+        yield return WaitFor(() => !hud.Q("result").ClassListContains("match-hidden"));
+        Assert.That(hud.Q<Label>("summary").text, Does.Contain("Убийства 1"));
+        Submit(hud.Q<Button>("retry"));
+        yield return WaitFor(() => arena == null);
+        Assert.That(Object.FindObjectsByType<GreyboxArena>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+        hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        yield return WaitFor(() => hud.Q<Label>("score").text?.StartsWith("0  :  0") == true);
+        Assert.That(hud.Q("result").ClassListContains("match-hidden"), Is.True);
+        Submit(hud.Q<Button>("return-lobby"));
+        yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu");
+        Assert.That(Object.FindAnyObjectByType<GreyboxArena>(), Is.Null);
+        Assert.That(Object.FindAnyObjectByType<MenuRouter>().Current, Is.EqualTo(MenuScreen.Lobby));
+    }
+
+    static IEnumerator WaitFor(System.Func<bool> condition)
+    {
+        double deadline = Time.realtimeSinceStartupAsDouble + 10;
+        while (!condition() && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
+        Assert.That(condition(), Is.True);
+    }
+
+    static void Submit(Button button)
+    {
+        using var submit = NavigationSubmitEvent.GetPooled();
+        submit.target = button;
+        button.SendEvent(submit);
+    }
+}
