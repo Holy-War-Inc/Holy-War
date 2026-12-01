@@ -8,13 +8,19 @@ using UnityEngine.UIElements;
 
 public class MenuNavigationTests
 {
+    const string SelectionKey = "holywar.match.selection";
     static WaitForSecondsRealtime AfterTransition => new(0.20f);
     MenuRouter router;
     VisualElement root;
+    string previousSelection;
+    bool hadSelection;
 
     [UnitySetUp]
     public IEnumerator StartAtLobby()
     {
+        hadSelection = PlayerPrefs.HasKey(SelectionKey);
+        previousSelection = PlayerPrefs.GetString(SelectionKey);
+        PlayerPrefs.DeleteKey(SelectionKey);
         yield return SceneManager.LoadSceneAsync("Bootstrap");
         double deadline = Time.realtimeSinceStartupAsDouble + 10;
         while (SceneManager.GetActiveScene().name != "MainMenu" && Time.realtimeSinceStartupAsDouble < deadline)
@@ -24,6 +30,34 @@ public class MenuNavigationTests
         root = router.GetComponent<UIDocument>().rootVisualElement;
         yield return null;
         Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+    }
+
+    [TearDown]
+    public void RestorePreferences()
+    {
+        if (hadSelection) PlayerPrefs.SetString(SelectionKey, previousSelection);
+        else PlayerPrefs.DeleteKey(SelectionKey);
+        PlayerPrefs.Save();
+    }
+
+    [UnityTest]
+    public IEnumerator DefaultSelectionIsReadyImmediatelyAndReplacesUnavailableSelection()
+    {
+        var config = MatchConfig.TeamDeathmatch;
+        Assert.That(router.Mode, Is.EqualTo(config.Mode));
+        Assert.That(router.Map, Is.EqualTo(config.Map));
+        Assert.That(root.Q<Button>("launch").enabledSelf, Is.True);
+
+        PlayerPrefs.SetString(SelectionKey, "removed-mode/removed-map");
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+        var reloaded = Object.FindAnyObjectByType<MenuRouter>();
+        Assert.That(reloaded.Mode, Is.EqualTo(config.Mode));
+        Assert.That(reloaded.Map, Is.EqualTo(config.Map));
+        var launch = reloaded.GetComponent<UIDocument>().rootVisualElement.Q<Button>("launch");
+        Assert.That(launch.enabledSelf, Is.True);
+        Submit(launch);
+        yield return AwaitScene("GreyboxMatch");
+        Assert.That(MatchConfig.Active, Is.SameAs(config));
     }
 
     [UnityTest]
@@ -97,6 +131,7 @@ public class MenuNavigationTests
         Assert.That(router.Mode, Is.Null);
         Assert.That(router.Map, Is.Null);
         Assert.That(root.Q<Button>("launch").enabledSelf, Is.False);
+        Assert.That(PlayerPrefs.HasKey(SelectionKey), Is.False);
 
         foreach (var pair in new[] { ("Контроль точек", "Greybox"), ("Командный бой", "Другая карта") })
         {
@@ -117,7 +152,11 @@ public class MenuNavigationTests
         var config = MatchConfig.TeamDeathmatch;
         Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
         Assert.That(root.Q<Label>("launch-title").text, Does.Contain(config.Mode).And.Contain(config.Map));
-        yield return AfterTransition;
+        Assert.That(PlayerPrefs.GetString(SelectionKey), Is.EqualTo($"{config.ModeId}/{config.MapId}"));
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+        router = Object.FindAnyObjectByType<MenuRouter>();
+        root = router.GetComponent<UIDocument>().rootVisualElement;
+        Assert.That(root.Q<Label>("launch-title").text, Does.Contain(config.Mode).And.Contain(config.Map));
         Submit(root.Q<Button>("edit-match"));
         Assert.That(root.Q<Button>("confirm").enabledSelf, Is.True);
         Assert.That(root.Q<Button>("tdm").ClassListContains("chosen"), Is.True);

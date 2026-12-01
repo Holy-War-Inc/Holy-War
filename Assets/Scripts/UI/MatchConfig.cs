@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace HolyWar.UI
@@ -5,9 +6,13 @@ namespace HolyWar.UI
     // The menu and the match scene share one definition of the MVP rules.
     public sealed class MatchConfig
     {
+        const string SelectionKey = "holywar.match.selection";
         public static readonly MatchConfig TeamDeathmatch = new();
+        static readonly MatchConfig[] Supported = { TeamDeathmatch };
+
         public string ModeId => "team-deathmatch";
         public string MapId => "greybox";
+        string SelectionId => $"{ModeId}/{MapId}";
         public string Mode => "Командный бой";
         public string Map => "Greybox";
         public string ScenePath => "Assets/Scenes/GreyboxMatch.unity";
@@ -20,7 +25,19 @@ namespace HolyWar.UI
         MatchConfig() {}
 
         public static MatchConfig Resolve(string mode, string map) =>
-            mode == TeamDeathmatch.Mode && map == TeamDeathmatch.Map ? TeamDeathmatch : null;
+            Array.Find(Supported, config => config.Mode == mode && config.Map == map);
+
+        internal static MatchConfig LoadSelection()
+        {
+            string selection = PlayerPrefs.GetString(SelectionKey);
+            return Array.Find(Supported, config => config.SelectionId == selection) ?? TeamDeathmatch;
+        }
+
+        internal void SaveSelection()
+        {
+            PlayerPrefs.SetString(SelectionKey, SelectionId);
+            PlayerPrefs.Save();
+        }
 
         public static MatchConfig Active { get; internal set; }
 

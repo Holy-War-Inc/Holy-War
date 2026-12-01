@@ -44,10 +44,11 @@ namespace HolyWar.UI
                 setupElement = instance;
                 matchSetup = new MatchSetupView(instance, ConfirmSelection, Back);
             }
-            if (Mode == null && Map == null && MatchConfig.Active != null)
+            if (Mode == null && Map == null)
             {
-                Mode = MatchConfig.Active.Mode;
-                Map = MatchConfig.Active.Map;
+                var config = MatchConfig.LoadSelection();
+                Mode = config.Mode;
+                Map = config.Map;
             }
             close = root.Q<Button>("close");
             close.clicked += CloseModal;
@@ -221,8 +222,11 @@ namespace HolyWar.UI
 
         void ConfirmSelection(string mode, string map)
         {
-            if (Current != MenuScreen.MatchSetup || HasModal || !AcceptInput() ||
-                MatchConfig.Resolve(mode, map) == null) return;
+            if (Current != MenuScreen.MatchSetup || HasModal || !AcceptInput()) return;
+            var config = MatchConfig.Resolve(mode, map);
+            if (config == null) return;
+
+            config.SaveSelection();
             SetSelection(mode, map);
             history.Clear();
             Current = MenuScreen.Lobby;
