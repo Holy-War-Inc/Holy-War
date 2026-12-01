@@ -105,12 +105,7 @@ namespace HolyWar.Gameplay
                 var unit = units[i];
                 if (traceUntil[i] <= match.Elapsed) traces[i].gameObject.SetActive(false);
                 if (fighter.Health == 0) continue;
-                if (!unit.gameObject.activeSelf)
-                {
-                    unit.position = Spawn(i);
-                    unit.gameObject.SetActive(true);
-                    if (i == 0) destination = unit.position;
-                }
+                if (!unit.gameObject.activeSelf) RestoreUnit(i);
                 if (i == 0)
                 {
                     unit.position = Vector3.MoveTowards(unit.position, destination, 5 * delta);
@@ -130,6 +125,22 @@ namespace HolyWar.Gameplay
                 if (match.Phase == MatchPhase.Completed) break;
             }
         }
+
+        void RestoreUnit(int index)
+        {
+            var unit = units[index];
+            unit.position = Spawn(index);
+            unit.gameObject.SetActive(true);
+            if (index == 0) destination = unit.position;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public void DeveloperRefreshPlayer()
+        {
+            if (match[0].Health == 0) units[0].gameObject.SetActive(false);
+            else if (!units[0].gameObject.activeSelf) RestoreUnit(0);
+        }
+#endif
 
         void Fire(int from, int to)
         {

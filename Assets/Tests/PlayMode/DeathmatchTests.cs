@@ -66,6 +66,78 @@ public class DeathmatchTests
         }
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    [Test]
+    public void DeveloperInvulnerabilityBlocksDamageAndCanBeDisabled()
+    {
+        var match = new Deathmatch(1, 5, 60);
+        match.Start();
+        match.DeveloperInvulnerable = true;
+        match.Advance(3);
+        Assert.That(match.Shoot(1, 0), Is.True);
+        Assert.That(match[0].Health, Is.EqualTo(Deathmatch.MaxHealth));
+        Assert.That(match.Enemies, Is.Zero);
+
+        match.DeveloperInvulnerable = false;
+        match.Advance(3);
+        Assert.That(match.Shoot(1, 0), Is.True);
+        Assert.That(match[0].Health, Is.EqualTo(Deathmatch.MaxHealth - 1));
+        match.DeveloperHealPlayer();
+        Assert.That(match[0].Health, Is.EqualTo(Deathmatch.MaxHealth));
+    }
+
+    [UnityTest]
+    public IEnumerator DeveloperMenuLaunchesMatchAndExercisesRespawnAndResults()
+    {
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+        var router = Object.FindAnyObjectByType<MenuRouter>();
+        router.SetSelection(null, null);
+        var root = router.GetComponent<UIDocument>().rootVisualElement;
+        Assert.That(root.Q<Button>("launch").enabledSelf, Is.False);
+        Submit(root.Q<Button>("dev-menu"));
+        Assert.That(router.HasModal, Is.True);
+        yield return new WaitForSecondsRealtime(.2f);
+        Submit(root.Q<Button>("dev-launch"));
+        yield return WaitFor(() => SceneManager.GetActiveScene().name == "GreyboxMatch");
+
+        root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        yield return WaitFor(() => !string.IsNullOrEmpty(root.Q<Label>("clock").text));
+        var trigger = root.Q<Button>("dev-menu");
+        var overlay = root.Q("dev-overlay");
+        var arena = Object.FindAnyObjectByType<GreyboxArena>();
+        var player = arena.transform.Find("Игрок").gameObject;
+        Submit(trigger);
+        Assert.That(overlay.ClassListContains("match-hidden"), Is.False);
+        Assert.That(root.Q("arena").enabledInHierarchy, Is.False);
+        string clock = root.Q<Label>("clock").text;
+        yield return new WaitForSecondsRealtime(1.1f);
+        Assert.That(root.Q<Label>("clock").text, Is.EqualTo(clock));
+
+        Submit(overlay.Q<Button>("dev-invulnerability"));
+        Submit(overlay.Q<Button>("dev-down"));
+        Assert.That(root.Q<Label>("status").text, Does.Contain("Возрождение"));
+        Assert.That(player.activeSelf, Is.False);
+        Submit(overlay.Q<Button>("dev-respawn"));
+        Assert.That(player.activeSelf, Is.True);
+        Assert.That(root.Q<Label>("status").text, Does.StartWith("Здоровье 3/3"));
+        Submit(overlay.Q<Button>("dev-close"));
+        Assert.That(root.Q("arena").enabledInHierarchy, Is.True);
+        Submit(trigger);
+        Submit(overlay.Q<Button>("dev-allies"));
+        Submit(overlay.Q<Button>("dev-allies"));
+        Submit(overlay.Q<Button>("dev-timeout"));
+        Assert.That(overlay.ClassListContains("match-hidden"), Is.True);
+        Assert.That(root.Q<Label>("outcome").text, Is.EqualTo("Победа"));
+
+        Submit(root.Q<Button>("retry"));
+        yield return WaitFor(() => arena == null);
+        root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        yield return WaitFor(() => root.Q<Label>("score").text?.StartsWith("0  :  0") == true);
+        Submit(root.Q<Button>("dev-menu"));
+        Assert.That(root.Q<Button>("dev-invulnerability").text, Does.EndWith("выкл."));
+    }
+#endif
+
     [UnityTest]
     public IEnumerator PointerAttackResultReplayAndExit()
     {

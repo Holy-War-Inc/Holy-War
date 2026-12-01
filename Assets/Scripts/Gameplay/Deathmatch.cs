@@ -57,8 +57,7 @@ namespace HolyWar.Gameplay
             foreach (var fighter in fighters)
             {
                 if (fighter.Health > 0 || fighter.RespawnAt > Elapsed) continue;
-                fighter.Health = MaxHealth;
-                fighter.ReadyAt = Elapsed + .5f;
+                Respawn(fighter);
             }
             Phase = fighters[0].Health == 0 ? MatchPhase.PlayerDown : MatchPhase.InProgress;
         }
@@ -71,18 +70,65 @@ namespace HolyWar.Gameplay
             var victim = fighters[target];
             if (source.Health == 0 || victim.Health == 0 || source.ReadyAt > Elapsed) return false;
             source.ReadyAt = Elapsed + (attacker == 0 ? .32f : 2.4f);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (target == 0 && DeveloperInvulnerable) return true;
+#endif
             if (--victim.Health > 0) return true;
+            Eliminate(attacker, target);
+            return true;
+        }
+
+        void Respawn(Fighter fighter)
+        {
+            fighter.Health = MaxHealth;
+            fighter.ReadyAt = Elapsed + .5f;
+        }
+
+        void Eliminate(int attacker, int target)
+        {
+            var victim = fighters[target];
+            victim.Health = 0;
             victim.RespawnAt = Elapsed + RespawnDelay;
-            if (attacker < TeamSize) Allies++;
-            else Enemies++;
             if (attacker == 0) Kills++;
             if (target == 0)
             {
                 Deaths++;
                 Phase = MatchPhase.PlayerDown;
             }
-            if (Allies >= limit || Enemies >= limit) Phase = MatchPhase.Completed;
-            return true;
+            AddPoint(attacker < TeamSize);
         }
+
+        void AddPoint(bool allies)
+        {
+            if (allies) Allies++;
+            else Enemies++;
+            if (Allies >= limit || Enemies >= limit) Phase = MatchPhase.Completed;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public bool DeveloperInvulnerable { get; set; }
+
+        public void DeveloperHealPlayer()
+        {
+            if (Phase == MatchPhase.InProgress) fighters[0].Health = MaxHealth;
+        }
+
+        public void DeveloperDownPlayer()
+        {
+            if (Phase == MatchPhase.InProgress) Eliminate(TeamSize, 0);
+        }
+
+        public void DeveloperRespawnPlayer()
+        {
+            if (Phase != MatchPhase.PlayerDown) return;
+            Respawn(fighters[0]);
+            Phase = MatchPhase.InProgress;
+        }
+
+        public void DeveloperAddPoint(bool allies)
+        {
+            if (Phase == MatchPhase.InProgress || Phase == MatchPhase.PlayerDown) AddPoint(allies);
+        }
+#endif
     }
 }

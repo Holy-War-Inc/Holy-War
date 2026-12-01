@@ -16,6 +16,9 @@ namespace HolyWar.UI
         Button back, retry, resultBack;
         bool leaving, finished;
         Rect lastSafeArea;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        DeveloperMatchMenu developerMenu;
+#endif
 
         void OnEnable()
         {
@@ -46,10 +49,16 @@ namespace HolyWar.UI
             result.AddToClassList("match-hidden");
             field.RemoveFromClassList("finished");
             status.text = "Загрузка арены…";
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            developerMenu = new DeveloperMatchMenu(root, container, back.parent, match, arena, Refresh, Replay);
+#endif
         }
 
         void OnDisable()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            developerMenu?.Dispose();
+#endif
             back.clicked -= ReturnToLobby;
             resultBack.clicked -= ReturnToLobby;
             retry.clicked -= Replay;
@@ -70,8 +79,15 @@ namespace HolyWar.UI
                 container.style.paddingRight = (Screen.width - safe.xMax) * sx;
                 container.style.paddingTop = (Screen.height - safe.yMax) * sy;
                 container.style.paddingBottom = safe.yMin * sy;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                developerMenu.ApplyInsets(safe, sx, sy);
+#endif
             }
             if (finished || match.Phase == MatchPhase.Loading) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            developerMenu.HandleKeyboard();
+            if (developerMenu.IsOpen) return;
+#endif
             arena.Step(Time.deltaTime);
             Refresh();
         }
@@ -105,6 +121,9 @@ namespace HolyWar.UI
             if (match.Phase == MatchPhase.Completed)
             {
                 finished = true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                developerMenu.HideForResult();
+#endif
                 field.AddToClassList("finished");
                 back.AddToClassList("match-hidden");
                 status.AddToClassList("match-hidden");
@@ -121,7 +140,7 @@ namespace HolyWar.UI
             }
             status.text = match.Phase == MatchPhase.PlayerDown
                 ? $"Вы выбыли. Возрождение через {Mathf.CeilToInt(match[0].RespawnAt - match.Elapsed)} с"
-                : $"Здоровье {match[0].Health}/3   ·   Вы отмечены жёлтым. Нажмите на красного для атаки или на свою половину для движения.";
+                : $"Здоровье {match[0].Health}/{Deathmatch.MaxHealth}   ·   Вы отмечены жёлтым. Нажмите на красного для атаки или на свою половину для движения.";
         }
 
         void ReturnToLobby() => Load("MainMenu");

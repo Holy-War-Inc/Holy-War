@@ -79,7 +79,13 @@ namespace HolyWar.UI
 
         void HandleEscape(InputAction.CallbackContext context) => Back();
 
-        void Update() => ApplyInsets();
+        void Update()
+        {
+            ApplyInsets();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Keyboard.current?.f10Key.wasPressedThisFrame == true) ToggleDeveloperMenu();
+#endif
+        }
 
         Rect lastArea;
         Vector2 lastSize;
@@ -146,6 +152,11 @@ namespace HolyWar.UI
         public void CloseModal()
         {
             if (!HasModal || !AcceptInput()) return;
+            HideModal();
+        }
+
+        void HideModal()
+        {
             HasModal = false;
             overlay.style.display = DisplayStyle.None;
             safe.SetEnabled(true);
@@ -253,6 +264,11 @@ namespace HolyWar.UI
         {
             var config = MatchConfig.Resolve(Mode, Map);
             if (config == null || Current != MenuScreen.Lobby || launching || HasModal || !AcceptInput()) return;
+            LoadMatch(config);
+        }
+
+        void LoadMatch(MatchConfig config)
+        {
             if (!Application.CanStreamedLevelBeLoaded(config.ScenePath))
             {
                 RenderState(content, ContentState.Error, "Сцена выбранной карты отсутствует в сборке.", Draw);
@@ -264,6 +280,26 @@ namespace HolyWar.UI
             SceneManager.LoadSceneAsync(config.ScenePath);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        void ToggleDeveloperMenu()
+        {
+            if (Current != MenuScreen.Lobby || launching) return;
+            if (HasModal && choices.Q<Button>("dev-launch") != null) CloseModal();
+            else ShowModal("Меню разработчика", box =>
+            {
+                Detail(box, "Открывает командный бой на Greybox сразу, с настройками по умолчанию.");
+                ActionButton(box, "Запустить Greybox", StartDeveloperMatch).name = "dev-launch";
+            });
+        }
+
+        void StartDeveloperMatch()
+        {
+            if (launching || !HasModal || !AcceptInput()) return;
+            HideModal();
+            LoadMatch(MatchConfig.TeamDeathmatch);
+        }
+#endif
+
         void DrawDefaultPanel()
         {
             if (Current == MenuScreen.Lobby)
@@ -274,6 +310,9 @@ namespace HolyWar.UI
                 content.Add(group);
                 foreach (MenuScreen screen in Enum.GetValues(typeof(MenuScreen)))
                     if (screen != MenuScreen.Lobby && screen != MenuScreen.MatchSetup) ActionButton(group, Titles[(int)screen], () => Open(screen));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                ActionButton(group, "Меню разработчика", ToggleDeveloperMenu).name = "dev-menu";
+#endif
                 return;
             }
             if (Current == MenuScreen.MatchSetup)

@@ -81,4 +81,9 @@ Button.primary:disabled { background-color: var(--steel); color: var(--sand); bo
 .match-field { flex-grow: 1; justify-content: center; align-items: center; }
 .match-field.finished { background-color: var(--ink); }
 .match-status { padding: 8px 16px; background-color: var(--surface); color: var(--paper); white-space: normal; }
+.match-bar > .match-dev-trigger { color: var(--signal); margin-left: 6px; }
+.match-dev-dialog { max-width: 520px; max-height: 94%; }
+.match-dev-dialog > .unity-scroll-view { flex-shrink: 1; min-height: 0; }
+.match-dev-close { width: var(--target); -unity-text-align: middle-center; font-size: 24px; }
+.match-dev-section { margin-top: 10px; }
 .match-hidden { display: none; }
