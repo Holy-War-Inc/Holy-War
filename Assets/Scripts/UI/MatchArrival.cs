@@ -8,6 +8,7 @@ namespace HolyWar.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class MatchArrival : MonoBehaviour
     {
+        FighterInput input;
         MatchConfig config;
         Deathmatch match;
         GreyboxArena arena;
@@ -33,18 +34,17 @@ namespace HolyWar.UI
             back = root.Q<Button>("return-lobby");
             resultBack = root.Q<Button>("result-lobby");
             retry = root.Q<Button>("retry");
-            root.Q<Button>("stance").clicked += ChangeStance;
+            input = new FighterInput(field, Attack, ChangeStance);
             back.clicked += ReturnToLobby;
             resultBack.clicked += ReturnToLobby;
             retry.clicked += Replay;
-            field.RegisterCallback<PointerDownEvent>(OnFieldPressed);
             field.RegisterCallback<GeometryChangedEvent>(OnLayout);
-            config = MatchConfig.Active ?? MatchConfig.TeamDeathmatch;
+            config = MatchConfig.Active?.IsPractice == false ? MatchConfig.Active : MatchConfig.TeamDeathmatch;
             root.Q<Label>("arrival-mode").text = $"{config.Map}   /   {config.Mode}   /   {config.Format}";
             match = new Deathmatch(config.TeamSize, config.ScoreLimit, config.TimeLimitMinutes * 60);
             arena = new GameObject("Greybox Arena").AddComponent<GreyboxArena>();
             arena.transform.SetParent(transform, false);
-            arena.Populate(match, Camera.main);
+            arena.Populate(match, Camera.main, MatchConfig.ThirdPerson);
             finished = leaving = false;
             lastSafeArea = default;
             result.AddToClassList("match-hidden");
@@ -60,11 +60,10 @@ namespace HolyWar.UI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             developerMenu?.Dispose();
 #endif
-            root.Q<Button>("stance").clicked -= ChangeStance;
+            input.Dispose();
             back.clicked -= ReturnToLobby;
             resultBack.clicked -= ReturnToLobby;
             retry.clicked -= Replay;
-            field.UnregisterCallback<PointerDownEvent>(OnFieldPressed);
             field.UnregisterCallback<GeometryChangedEvent>(OnLayout);
             if (arena != null) Destroy(arena.gameObject);
         }
@@ -90,6 +89,8 @@ namespace HolyWar.UI
             developerMenu.HandleKeyboard();
             if (developerMenu.IsOpen) return;
 #endif
+            input.Read(out var move, out var look, out bool sprint, out int lean);
+            arena.Control(move, look, sprint, lean, Time.deltaTime);
             arena.Step(Time.deltaTime);
             Refresh();
         }
@@ -104,11 +105,13 @@ namespace HolyWar.UI
             Refresh();
         }
 
-        void OnFieldPressed(PointerDownEvent evt)
+        void Attack(Vector2 viewport)
         {
-            if (leaving || finished || evt.button != 0 || match.Phase != MatchPhase.InProgress) return;
-            Vector2 p = field.WorldToLocal(evt.position);
-            arena.Command(new Vector2(p.x / field.layout.width, 1 - p.y / field.layout.height));
+            if (leaving || finished || match.Phase != MatchPhase.InProgress) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (developerMenu.IsOpen) return;
+#endif
+            arena.Command(viewport);
             Refresh();
         }
 
@@ -128,6 +131,7 @@ namespace HolyWar.UI
                 developerMenu.HideForResult();
 #endif
                 field.AddToClassList("finished");
+                field.Q("fighter-controls").style.display = DisplayStyle.None;
                 back.AddToClassList("match-hidden");
                 status.AddToClassList("match-hidden");
                 root.Q<Label>("outcome").text = match.Outcome switch
@@ -143,7 +147,7 @@ namespace HolyWar.UI
             }
             status.text = match.Phase == MatchPhase.PlayerDown
                 ? $"Вы выбыли. Возрождение через {Mathf.CeilToInt(match[0].RespawnAt - match.Elapsed)} с"
-                : $"Здоровье {match[0].Health}/{Deathmatch.MaxHealth}   ·   Вы отмечены жёлтым. Нажмите на красного для атаки или на проход для движения.";
+                : $"Здоровье {match[0].Health}/{Deathmatch.MaxHealth}   ·   Движение слева / WASD · Обзор перетаскиванием · Касание цели для атаки.";
         }
 
         void ChangeStance()

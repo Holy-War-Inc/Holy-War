@@ -87,3 +87,43 @@ Button.primary:disabled { background-color: var(--steel); color: var(--sand); bo
 .match-dev-close { width: var(--target); -unity-text-align: middle-center; font-size: 24px; }
 .match-dev-section { margin-top: 10px; }
 .match-hidden { display: none; }
+
+.lobby { background-color: rgba(0,0,0,0); }
+.lobby .header { background-color: rgba(25,27,25,0.88); }
+.lobby .stage { min-height: 360px; }
+.lobby #content { flex-direction: row-reverse; justify-content: space-between; flex-grow: 1; align-items: flex-end; }
+.launch-dock { width: 32%; min-width: 205px; }
+.lobby-nav { align-self: flex-start; width: 20%; min-width: 145px; }
+.lobby-nav Button { font-size: 15px; }
+.launch-dock .launch-art { width: 19%; }
+.launch-dock .launch-actions { flex-direction: column; }
+.launch-dock .launch-title { font-size: 18px; }
+.map-pager { flex-direction: row; align-items: center; justify-content: space-between; }
+.map-pager Button { min-width: 56px; -unity-text-align: middle-center; font-size: 24px; }
+.compact.lobby #content { flex-direction: column-reverse; align-items: stretch; }
+.compact.lobby .lobby-nav { width: 100%; flex-direction: row; flex-wrap: wrap; }
+.compact.lobby .launch-dock { width: 100%; margin-top: 150px; }
+/* Each named action has a separate anchor for a future HUD layout editor. */
+.controls-host, .fighter-controls { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.fighter-controls { align-items: center; justify-content: center; }
+.reticle { width: 13px; height: 13px; align-items: center; justify-content: center; border-width: 1px; border-color: rgba(250,246,219,0.86); border-radius: 2px; }
+.reticle-dot { width: 3px; height: 3px; background-color: var(--signal); }
+.move-pad { position: absolute; left: 30px; bottom: 16px; width: 96px; height: 96px; align-items: center; justify-content: center; border-radius: 48px; background-color: rgba(28,33,29,0.46); border-width: 2px; border-color: rgba(212,203,175,0.7); }
+.pad-axis { position: absolute; background-color: rgba(212,203,175,0.38); }
+.pad-axis.horizontal { width: 72px; height: 2px; }
+.pad-axis.vertical { width: 2px; height: 72px; }
+.move-thumb { width: 32px; height: 32px; border-radius: 9px; background-color: rgba(196,187,165,0.9); border-top-width: 3px; border-top-color: var(--signal); }
+Button.field-key { position: absolute; margin: 0; min-width: 48px; min-height: 48px; padding: 4px 8px; border-radius: 5px; background-color: rgba(31,37,31,0.78); border-color: rgba(196,187,165,0.7); -unity-text-align: middle-center; font-size: 16px; }
+Button.field-key:active, Button.field-key.chosen { border-color: var(--signal); background-color: var(--steel); }
+.sprint-key { left: 40px; bottom: 119px; }
+Button.fire-key { right: 24px; bottom: 76px; width: 84px; height: 64px; border-left-width: 4px; border-left-color: var(--signal); -unity-font-style: bold; }
+.stance-key { right: 30px; bottom: 16px; width: 76px; }
+.lean-left { right: 195px; bottom: 16px; }
+.lean-right { right: 114px; bottom: 16px; }
+Button.lean-left, Button.lean-right { width: 76px; font-size: 14px; }
+#perspective { margin: 0 2px; padding: 4px; background-color: var(--ink); flex-direction: column; }
+#perspective > Label { display: none; }
+#perspective .unity-radio-button-group__container { flex-direction: row; }
+#perspective RadioButton { flex-grow: 1; min-height: 48px; margin: 0; justify-content: center; background-color: var(--surface); }
+#perspective RadioButton:checked { background-color: var(--steel); border-bottom-width: 3px; border-bottom-color: var(--signal); }
+#perspective RadioButton Label { color: var(--paper); }

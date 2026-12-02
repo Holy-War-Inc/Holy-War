@@ -149,10 +149,15 @@ public class DeathmatchTests
 
         Transform target = arena.transform.Find("Бот 5");
         // Place the pair in a clear aisle for this pointer test. The actual spawns are screened.
-        arena.transform.Find("Игрок").GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-21, .9f, -3));
+        var motor = arena.GetComponentInChildren<FighterMotor>();
+        motor.Body.enabled = false;
+        motor.transform.position = new Vector3(-21, .03f, -3);
+        motor.Body.enabled = true;
         var enemy = target.GetComponent<UnityEngine.AI.NavMeshAgent>();
         enemy.Warp(new Vector3(-21, .9f, 1));
         enemy.isStopped = true;
+        Physics.SyncTransforms();
+        yield return null;
         for (int i = 0; i < Deathmatch.MaxHealth; i++)
         {
             var p = Camera.main.WorldToViewportPoint(target.position);
@@ -162,6 +167,11 @@ public class DeathmatchTests
             });
             press.target = field;
             field.SendEvent(press);
+            using var release = PointerUpEvent.GetPooled(new Event {
+                type = EventType.MouseUp, button = 0, mousePosition = field.LocalToWorld(local)
+            });
+            release.target = field;
+            field.SendEvent(release);
             yield return new WaitForSeconds(.35f);
         }
         Assert.That(target.gameObject.activeSelf, Is.False);

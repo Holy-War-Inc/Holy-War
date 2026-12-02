@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="FighterControls" src="FighterControls.uxml" />
     <Style src="Menu.uss" />
     <ui:VisualElement name="match" class="match">
         <ui:VisualElement class="match-bar">
@@ -6,11 +7,11 @@
                 <ui:Label name="arrival-mode" class="eyebrow" />
                 <ui:Label name="score" class="brand" />
             </ui:VisualElement>
-            <ui:Button name="stance" text="Стоя" />
             <ui:Label name="clock" class="brand" />
             <ui:Button name="return-lobby" text="В лобби" />
         </ui:VisualElement>
         <ui:VisualElement name="arena" class="match-field">
+            <ui:Instance template="FighterControls" class="controls-host" picking-mode="Ignore" />
             <ui:VisualElement name="result" class="dialog match-hidden">
                 <ui:Label text="ИТОГ МАТЧА" class="section-label" />
                 <ui:Label name="outcome" class="heading" />

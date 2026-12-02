@@ -22,6 +22,7 @@ namespace HolyWar.UI
         MatchSetupView matchSetup;
         VisualElement setupElement;
         bool launching;
+        GameObject lobbyStage;
         Focusable returnFocus;
         InputAction escape;
         double nextInput;
@@ -50,6 +51,7 @@ namespace HolyWar.UI
                 Mode = config.Mode;
                 Map = config.Map;
             }
+            lobbyStage = LobbyStage.Create(transform);
             close = root.Q<Button>("close");
             close.clicked += CloseModal;
             overlay.style.display = DisplayStyle.None;
@@ -63,6 +65,7 @@ namespace HolyWar.UI
 
         void OnDisable()
         {
+            Destroy(lobbyStage);
             escape.Dispose();
             close.clicked -= CloseModal;
             root.UnregisterCallback<GeometryChangedEvent>(OnGeometry);
@@ -102,6 +105,9 @@ namespace HolyWar.UI
             var area = Screen.safeArea;
             var size = root.layout.size;
             if (size == lastSize && area == lastArea || Screen.width <= 0 || Screen.height <= 0) return;
+            if (Current == MenuScreen.Lobby)
+                root.Q(className: "stage").style.minHeight = Mathf.Max(300, area.height * size.y / Screen.height - 54);
+            else root.Q(className: "stage").style.minHeight = StyleKeyword.Null;
             lastSize = size;
             lastArea = area;
             safe.style.marginLeft = overlay.style.paddingLeft = area.xMin * size.x / Screen.width;
@@ -209,6 +215,10 @@ namespace HolyWar.UI
 
         void Draw()
         {
+            bool lobby = Current == MenuScreen.Lobby;
+            root.EnableInClassList("lobby", lobby);
+            lobbyStage.SetActive(lobby);
+            lastSize = Vector2.zero;
             content.Clear();
             scroll.scrollOffset = Vector2.zero;
             root.Q<Label>("heading").text = Titles[(int)Current];
@@ -238,11 +248,14 @@ namespace HolyWar.UI
             var config = MatchConfig.Resolve(Mode, Map);
             var card = new VisualElement();
             card.AddToClassList("launch-card");
-            content.Add(card);
+            var dock = new VisualElement();
+            dock.AddToClassList("launch-dock");
+            content.Add(dock);
+            dock.Add(card);
             var art = new VisualElement();
             art.AddToClassList("map-art");
             art.AddToClassList("launch-art");
-            card.Add(art);
+            if (config?.IsPractice != true) card.Add(art);
             var info = new VisualElement();
             info.AddToClassList("launch-info");
             card.Add(info);
@@ -251,17 +264,24 @@ namespace HolyWar.UI
             title.AddToClassList("launch-title");
             info.Add(title);
             var detail = new Label(config == null ? "Для запуска выберите режим и карту." :
-                $"{config.Format}   ·   До {config.ScoreLimit} очков   ·   {config.TimeLimitMinutes} мин");
+                config.IsPractice ? "Стрельбище  ·  Свободная практика" : $"{config.Format}  ·  {config.TimeLimitMinutes} мин");
             detail.AddToClassList("card-copy");
             info.Add(detail);
             var actions = new VisualElement();
             actions.AddToClassList("launch-actions");
-            content.Add(actions);
-            ActionButton(actions, "Параметры матча", () => Open(MenuScreen.MatchSetup)).name = "edit-match";
-            var launch = ActionButton(actions, "В БОЙ", StartMatch);
+            dock.Add(actions);
+            ActionButton(actions, "Выбор карты", () => Open(MenuScreen.MatchSetup)).name = "edit-match";
+            var launch = ActionButton(actions, "Играть", StartMatch);
             launch.name = "launch";
             launch.AddToClassList("primary");
             launch.SetEnabled(config != null);
+            var perspective = new RadioButtonGroup("Вид камеры", new List<string> { "1-е лицо", "3-е лицо" })
+            {
+                name = "perspective",
+                value = MatchConfig.ThirdPerson ? 1 : 0
+            };
+            perspective.RegisterValueChangedCallback(evt => MatchConfig.SelectThirdPerson(evt.newValue == 1));
+            dock.Add(perspective);
         }
 
         void StartMatch()
@@ -310,16 +330,12 @@ namespace HolyWar.UI
             {
                 DrawLaunchCard();
                 var group = new VisualElement();
-                group.AddToClassList("group");
+                group.AddToClassList("lobby-nav");
                 content.Add(group);
-                ActionButton(group, "Стрельбище", () =>
-                {
-                    if (launching || HasModal || !AcceptInput()) return;
-                    launching = true;
-                    SceneManager.LoadSceneAsync("TestRange");
-                }).name = "range";
-                foreach (MenuScreen screen in Enum.GetValues(typeof(MenuScreen)))
-                    if (screen != MenuScreen.Lobby && screen != MenuScreen.MatchSetup) ActionButton(group, Titles[(int)screen], () => Open(screen));
+                foreach (var screen in new[] { MenuScreen.Loadout, MenuScreen.Operator, MenuScreen.Tasks, MenuScreen.Result })
+                    ActionButton(group, Titles[(int)screen], () => Open(screen));
+                ActionButton(group, "Настройки", () => ShowModal("Настройки", box =>
+                    Detail(box, "Здесь будут общие настройки игры.")));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 ActionButton(group, "Меню разработчика", ToggleDeveloperMenu).name = "dev-menu";
 #endif

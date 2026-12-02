@@ -12,14 +12,15 @@ namespace HolyWar.UI
         public CharacterController walker;
         public Transform[] targets;
         Camera view;
-        Vector3 destination;
+        FighterInput input;
+        FighterCamera rig;
+        FighterMotor motor;
         VisualElement root, field, panel;
-        Terrain terrain;
         Label hint;
         Button tool, damage, exit;
         int action, hits;
         float[] showAt;
-        static readonly string[] Actions = {"Ходьба", "Мишени", "Граната"};
+        static readonly string[] Actions = {"Мишени", "Граната"};
         static readonly string[] Surfaces = {"луг", "дорога", "песок", "брод", "скала"};
         string feedback;
         SurfaceKind previous;
@@ -28,12 +29,18 @@ namespace HolyWar.UI
         void OnEnable()
         {
             view = Camera.main;
-            destination = walker.transform.position;
+            if (motor == null)
+            {
+                var feet = walker.transform.position + Vector3.up * ((walker.center.y - walker.height * .5f) * walker.transform.lossyScale.y);
+                walker.enabled = false;
+                motor = FighterMotor.Create(walker.transform, feet, MatchConfig.ThirdPerson);
+                walker = motor.Body;
+            }
+            rig = new FighterCamera(motor, view, MatchConfig.ThirdPerson);
             showAt = new float[targets.Length];
             root = GetComponent<UIDocument>().rootVisualElement;
             root.AddToClassList("match-document");
             panel = root.Q("practice");
-            terrain = ground.GetComponent<Terrain>();
             field = root.Q("field");
             tool = root.Q<Button>("tool");
             damage = root.Q<Button>("damage");
@@ -42,8 +49,10 @@ namespace HolyWar.UI
             tool.clicked += Cycle;
             damage.clicked += ToggleGround;
             exit.clicked += Leave;
-            field.RegisterCallback<PointerDownEvent>(Press);
-            RefreshHint("Коснитесь земли. Дорога ведёт к мишеням, жёлтые столбики отмечают постоянный участок воронок.");
+            input = new FighterInput(field, Press, ChangeStance);
+            tool.text = Actions[action];
+            field.Q<Button>("stance").text = motor.StanceName;
+            RefreshHint("Движение слева / WASD · Обзор перетаскиванием · Коснитесь мишени.");
         }
 
         void OnDisable()
@@ -51,14 +60,15 @@ namespace HolyWar.UI
             tool.clicked -= Cycle;
             damage.clicked -= ToggleGround;
             exit.clicked -= Leave;
-            field.UnregisterCallback<PointerDownEvent>(Press);
+            input.Dispose();
         }
 
         void Cycle()
         {
             action = (action + 1) % Actions.Length;
             tool.text = "Действие · " + Actions[action];
-            RefreshHint(action switch { 1 => "Нажмите на полосатую мишень.", 2 => "Коснитесь грунта, чтобы проверить воронку.", _ => "Коснитесь точки для движения." });
+            field.Q<Button>("fire").text = action == 0 ? "Огонь" : "Бросок";
+            RefreshHint(action == 0 ? "Нажмите на полосатую мишень." : "Коснитесь грунта, чтобы проверить воронку.");
         }
 
         void ToggleGround()
@@ -68,16 +78,20 @@ namespace HolyWar.UI
             RefreshHint("Участок в жёлтых столбиках всегда разрушается.");
         }
 
-        void Press(PointerDownEvent e)
+        void ChangeStance()
         {
-            if (e.button != 0) return;
-            var local = field.WorldToLocal(e.position);
-            var ray = view.ViewportPointToRay(new Vector2(local.x / field.layout.width, 1-local.y / field.layout.height));
+            motor.CycleStance();
+            field.Q<Button>("stance").text = motor.StanceName;
+        }
+
+        void Press(Vector2 viewport)
+        {
+            var ray = view.ViewportPointToRay(viewport);
             if (!Physics.Raycast(ray, out var hit, 200, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
-            if (action == 0) destination = hit.point;
-            if (action == 2) RefreshHint(hit.collider.GetComponent<RangeGround>() && ground.ApplyImpact(hit.point)
+            if (action == 1) RefreshHint(hit.collider.GetComponent<RangeGround>() && ground.ApplyImpact(hit.point)
                 ? "Воронка образована." : "Здесь грунт сохраняет форму.");
-            if (action != 1) return;
+            if (action != 0) { rig.Shake(.25f); return; }
+            rig.Recoil(1);
             for (int i = 0; i < targets.Length; i++)
             {
                 if (!hit.transform.IsChildOf(targets[i])) continue;
@@ -107,17 +121,10 @@ namespace HolyWar.UI
             panel.style.paddingTop = (Screen.height-safe.yMax) * root.layout.height / Screen.height;
             panel.style.paddingBottom = safe.yMin * root.layout.height / Screen.height;
             view.rect = new Rect(bounds.x / root.layout.width, 1-bounds.yMax/root.layout.height, bounds.width/root.layout.width, bounds.height/root.layout.height);
-            Vector3 p = walker.transform.position;
-            var surface = RangeGround.Surface(p);
-            Vector3 offset = destination - p;
-            offset.y = 0;
-            Vector3 travel = Vector3.ClampMagnitude(offset, RangeGround.WalkingSpeed(surface) * Time.deltaTime);
-            var next = p + travel;
-            float floor = terrain.SampleHeight(next) + terrain.transform.position.y;
-            float sole = p.y + (walker.center.y - walker.height * .5f) * walker.transform.lossyScale.y;
-            travel.y = Mathf.Max(-9 * Time.deltaTime, floor - sole);
-            walker.Move(travel);
-            view.transform.position = walker.transform.position + new Vector3(0, 28, -13);
+            input.Read(out var move, out var look, out bool sprint, out int lean);
+            rig.Step(look, lean, Time.deltaTime);
+            var surface = RangeGround.Surface(walker.transform.position);
+            motor.Step(move * Mathf.Clamp01(RangeGround.WalkingSpeed(surface) / 4f), rig.Yaw, sprint, lean != 0, Time.deltaTime);
             if (surface != previous) RefreshHint(feedback);
             for (int i = 0; i < targets.Length; i++)
                 if (!targets[i].gameObject.activeSelf && Time.time >= showAt[i]) targets[i].gameObject.SetActive(true);

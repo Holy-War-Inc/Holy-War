@@ -61,10 +61,37 @@ public class MenuNavigationTests
     }
 
     [UnityTest]
+    public IEnumerator ThirdPersonSelectionPersistsAndReachesArena()
+    {
+        const string key = "holywar.match.thirdPerson";
+        bool hadView = PlayerPrefs.HasKey(key);
+        int previous = PlayerPrefs.GetInt(key);
+        try
+        {
+            var group = root.Q<RadioButtonGroup>("perspective");
+            group.value = 1;
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.That(root.Q<RadioButtonGroup>("perspective").value, Is.EqualTo(1));
+            Submit(root.Q<Button>("launch"));
+            yield return AwaitScene("GreyboxMatch");
+            var motor = Object.FindAnyObjectByType<HolyWar.Gameplay.FighterMotor>();
+            Assert.That(motor.GetComponentInChildren<Renderer>().enabled, Is.True);
+            Assert.That(Vector3.Distance(Camera.main.transform.position, motor.transform.position + Vector3.up * motor.EyeHeight), Is.GreaterThan(.3f));
+        }
+        finally
+        {
+            if (hadView) PlayerPrefs.SetInt(key, previous);
+            else PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator LobbyButtonsOpenEveryPanelAndKeepSelection()
     {
         router.SetSelection("Тестовый режим", "Карта Б");
-        foreach (var screen in new[] { MenuScreen.Loadout, MenuScreen.Operator, MenuScreen.Settings, MenuScreen.Tasks, MenuScreen.Result })
+        foreach (var screen in new[] { MenuScreen.Loadout, MenuScreen.Operator, MenuScreen.Tasks, MenuScreen.Result })
         {
             var title = new[] { "Лобби", "Снаряжение", "Оператор", "Настройки", "Задания", "Результат" }[(int)screen];
             var button = root.Q("content").Query<Button>().Where(b => b.text == title).First();
@@ -77,7 +104,11 @@ public class MenuNavigationTests
             Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
             yield return AfterTransition;
         }
-        Assert.That(root.Q("content").Q<Label>().text, Does.Contain("Карта Б"));
+        Submit(root.Q("content").Query<Button>().Where(b => b.text == "Настройки").First());
+        Assert.That(router.HasModal, Is.True);
+        yield return AfterTransition;
+        Submit(root.Q<Button>("close"));
+        Assert.That(root.Q<Label>("launch-title").text, Does.Contain("Карта Б"));
         Assert.That(Object.FindObjectsByType<MenuRouter>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
     }
 

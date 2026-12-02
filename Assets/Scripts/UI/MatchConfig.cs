@@ -7,22 +7,33 @@ namespace HolyWar.UI
     public sealed class MatchConfig
     {
         const string SelectionKey = "holywar.match.selection";
-        public static readonly MatchConfig TeamDeathmatch = new();
-        static readonly MatchConfig[] Supported = { TeamDeathmatch };
+        public static readonly MatchConfig TeamDeathmatch = new(false);
+        public static readonly MatchConfig Practice = new(true);
+        static readonly MatchConfig[] Supported = { TeamDeathmatch, Practice };
+        public bool IsPractice { get; }
 
-        public string ModeId => "team-deathmatch";
-        public string MapId => "greybox";
+        public string ModeId => IsPractice ? "practice" : "team-deathmatch";
+        public string MapId => IsPractice ? "range" : "greybox";
         string SelectionId => $"{ModeId}/{MapId}";
-        public string Mode => "Командный бой";
-        public string Map => "Greybox";
-        public string ScenePath => "Assets/Scenes/GreyboxMatch.unity";
+        public string Mode => IsPractice ? "Тренировка" : "Командный бой";
+        public string Map => IsPractice ? "Долина ручья" : "Greybox";
+        public string ScenePath => IsPractice ? "Assets/Scenes/TestRange.unity" : "Assets/Scenes/GreyboxMatch.unity";
         public int TeamSize => 5;
         public int ScoreLimit => 50;
         public int TimeLimitMinutes => 8;
-        public string Format => $"{TeamSize} × {TeamSize}";
-        public string Rules => $"Очко за устранение. Первые {ScoreLimit} очков приносят победу. Через {TimeLimitMinutes} мин побеждает лидер. При равном счёте — ничья.";
+        public string Format => IsPractice ? "Соло" : $"{TeamSize} × {TeamSize}";
+        public string Rules => IsPractice ? "Свободная практика с мишенями и проверкой грунта." : $"Очко за устранение. Первые {ScoreLimit} очков приносят победу. Через {TimeLimitMinutes} мин побеждает лидер. При равном счёте — ничья.";
 
-        MatchConfig() {}
+        MatchConfig(bool practice) => IsPractice = practice;
+
+        const string ViewKey = "holywar.match.thirdPerson";
+        public static bool ThirdPerson => PlayerPrefs.GetInt(ViewKey) == 1;
+
+        internal static void SelectThirdPerson(bool value)
+        {
+            PlayerPrefs.SetInt(ViewKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
 
         public static MatchConfig Resolve(string mode, string map) =>
             Array.Find(Supported, config => config.Mode == mode && config.Map == map);
