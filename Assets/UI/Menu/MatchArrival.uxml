@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Menu.uss" />
+    <ui:VisualElement name="match" class="match">
+        <ui:VisualElement class="match-bar">
+            <ui:VisualElement class="match-heading">
+                <ui:Label name="arrival-mode" class="eyebrow" />
+                <ui:Label name="score" class="brand" />
+            </ui:VisualElement>
+            <ui:Label name="clock" class="brand" />
+            <ui:Button name="return-lobby" text="В лобби" />
+        </ui:VisualElement>
+        <ui:VisualElement name="arena" class="match-field">
+            <ui:VisualElement name="result" class="dialog match-hidden">
+                <ui:Label text="ИТОГ МАТЧА" class="section-label" />
+                <ui:Label name="outcome" class="heading" />
+                <ui:Label name="summary" class="card-copy" />
+                <ui:Button name="retry" text="Повторить" class="primary" />
+                <ui:Button name="result-lobby" text="В лобби" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="status" class="match-status" />
+    </ui:VisualElement>
+</ui:UXML>

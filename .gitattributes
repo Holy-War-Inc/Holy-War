@@ -1,7 +1,4 @@
-# Text normalization
 * text=auto
-
-# Unity text serialization should remain diffable
 *.cs text diff
 *.shader text diff
 *.compute text diff
@@ -11,20 +8,13 @@
 *.yml text
 *.yaml text
 *.md text
-
-# Unity scenes and assets are YAML text; do not put these in LFS
 *.unity text merge=unityyamlmerge
 *.prefab text merge=unityyamlmerge
 *.asset text merge=unityyamlmerge
 *.mat text merge=unityyamlmerge
 *.anim text merge=unityyamlmerge
 *.controller text merge=unityyamlmerge
-*.overrideController text merge=unityyamlmerge
-*.physicMaterial text merge=unityyamlmerge
-*.physicsMaterial2D text merge=unityyamlmerge
 *.meta text
-
-# Large binary source assets
 *.psd filter=lfs diff=lfs merge=lfs -text
 *.psb filter=lfs diff=lfs merge=lfs -text
 *.fbx filter=lfs diff=lfs merge=lfs -text
@@ -38,6 +28,5 @@
 *.tif filter=lfs diff=lfs merge=lfs -text
 *.tiff filter=lfs diff=lfs merge=lfs -text
 *.exr filter=lfs diff=lfs merge=lfs -text
-*.blend1 filter=lfs diff=lfs merge=lfs -text
 *.zip filter=lfs diff=lfs merge=lfs -text
 *.7z filter=lfs diff=lfs merge=lfs -text

@@ -8,8 +8,6 @@
 [Uu]ser[Ss]ettings/
 MemoryCaptures/
 Recordings/
-
-# IDE and editor
 .vs/
 .idea/
 .vscode/
@@ -25,14 +23,9 @@ Recordings/
 *.mdb
 *.opendb
 *.VC.db
-*.VC.VC.opendb
-
-# OS
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# Local secrets and generated builds
 .env
 .env.*
 !.env.example
@@ -45,7 +38,8 @@ Desktop.ini
 *.dll
 *.so
 *.dylib
-
-# Crash/debug output
 sysinfo.txt
 *.stackdump
+
+*.slnx
+mono_crash.*

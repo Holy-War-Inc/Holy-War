@@ -1,0 +1,4 @@
+{
+    "name": "HolyWar.Menu",
+    "references": ["Unity.InputSystem", "HolyWar.Gameplay"]
+}
