@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Menu.uss" />
+    <ui:VisualElement name="practice" class="match">
+        <ui:VisualElement class="match-bar">
+            <ui:Label text="СТРЕЛЬБИЩЕ" class="eyebrow" />
+            <ui:Button name="tool" text="Действие · Ходьба" />
+            <ui:Button name="damage" text="Мягкий грунт · вкл." />
+            <ui:Button name="exit" text="В лобби" />
+        </ui:VisualElement>
+        <ui:VisualElement name="field" class="match-field" />
+        <ui:Label name="hint" class="match-status" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -33,6 +33,7 @@ namespace HolyWar.UI
             back = root.Q<Button>("return-lobby");
             resultBack = root.Q<Button>("result-lobby");
             retry = root.Q<Button>("retry");
+            root.Q<Button>("stance").clicked += ChangeStance;
             back.clicked += ReturnToLobby;
             resultBack.clicked += ReturnToLobby;
             retry.clicked += Replay;
@@ -59,6 +60,7 @@ namespace HolyWar.UI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             developerMenu?.Dispose();
 #endif
+            root.Q<Button>("stance").clicked -= ChangeStance;
             back.clicked -= ReturnToLobby;
             resultBack.clicked -= ReturnToLobby;
             retry.clicked -= Replay;
@@ -121,6 +123,7 @@ namespace HolyWar.UI
             if (match.Phase == MatchPhase.Completed)
             {
                 finished = true;
+                arena.PauseMovement(true);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 developerMenu.HideForResult();
 #endif
@@ -140,7 +143,14 @@ namespace HolyWar.UI
             }
             status.text = match.Phase == MatchPhase.PlayerDown
                 ? $"Вы выбыли. Возрождение через {Mathf.CeilToInt(match[0].RespawnAt - match.Elapsed)} с"
-                : $"Здоровье {match[0].Health}/{Deathmatch.MaxHealth}   ·   Вы отмечены жёлтым. Нажмите на красного для атаки или на свою половину для движения.";
+                : $"Здоровье {match[0].Health}/{Deathmatch.MaxHealth}   ·   Вы отмечены жёлтым. Нажмите на красного для атаки или на проход для движения.";
+        }
+
+        void ChangeStance()
+        {
+            if (finished || match.Phase != MatchPhase.InProgress) return;
+            arena.ChangeStance();
+            root.Q<Button>("stance").text = arena.StanceName;
         }
 
         void ReturnToLobby() => Load("MainMenu");

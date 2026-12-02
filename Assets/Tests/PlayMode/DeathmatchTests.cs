@@ -148,6 +148,11 @@ public class DeathmatchTests
         yield return WaitFor(() => hud.Q<Label>("clock").text?.Contains(":") == true);
 
         Transform target = arena.transform.Find("Бот 5");
+        // Place the pair in a clear aisle for this pointer test. The actual spawns are screened.
+        arena.transform.Find("Игрок").GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-21, .9f, -3));
+        var enemy = target.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        enemy.Warp(new Vector3(-21, .9f, 1));
+        enemy.isStopped = true;
         for (int i = 0; i < Deathmatch.MaxHealth; i++)
         {
             var p = Camera.main.WorldToViewportPoint(target.position);

@@ -1,11 +1,11 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace HolyWar.Gameplay
 {
     // All geometry and effects are children of this scene-owned arena.
     public sealed class GreyboxArena : MonoBehaviour
     {
-        static readonly Color Sand = new Color32(156, 148, 121, 255);
         static readonly Color Steel = new Color32(65, 73, 66, 255);
         static readonly Color Ally = new Color32(74, 155, 157, 255);
         static readonly Color Enemy = new Color32(214, 77, 62, 255);
@@ -16,7 +16,12 @@ namespace HolyWar.Gameplay
         Camera view;
         Transform[] units, traces;
         float[] traceUntil;
-        Vector3 destination;
+        MatchLayout layout;
+        NavMeshAgent[] agents;
+        int[] waypoints;
+        int stance;
+        static readonly float[] Heights = {1.8f, 1.1f, .55f};
+        public string StanceName => stance switch { 0 => "Стоя", 1 => "Сидя", _ => "Лёжа" };
 
         public void Populate(Deathmatch rules, Camera camera)
         {
@@ -25,15 +30,11 @@ namespace HolyWar.Gameplay
             view.orthographic = true;
             view.clearFlags = CameraClearFlags.SolidColor;
             view.backgroundColor = Steel;
-            view.transform.SetPositionAndRotation(new Vector3(0, 19, -10), Quaternion.Euler(63, 0, 0));
-            Box("Площадка", new Vector3(0, -.25f, 0), new Vector3(23, .5f, 15), Sand);
-            for (int lane = 0; lane < match.TeamSize; lane++)
-            {
-                float x = LaneX(lane);
-                Box("Разметка", new Vector3(x, .015f, 0), new Vector3(2, .03f, .12f), Steel);
-                foreach (int side in new[] { -1, 1 })
-                    Box("Спавн", new Vector3(x, .02f, side * 4), new Vector3(2.6f, .04f, 2.8f), Steel);
-            }
+            view.transform.SetPositionAndRotation(new Vector3(0, 56, -19), Quaternion.LookRotation(new Vector3(0, -56, 19)));
+            layout = FindAnyObjectByType<MatchLayout>();
+            layout.LoadNavigation();
+            agents = new NavMeshAgent[2 * match.TeamSize];
+            waypoints = new int[agents.Length];
             units = new Transform[2 * match.TeamSize];
             traces = new Transform[units.Length];
             traceUntil = new float[units.Length];
@@ -43,14 +44,34 @@ namespace HolyWar.Gameplay
                 var unit = Shape(i == 0 ? "Игрок" : $"Бот {i}", PrimitiveType.Capsule, Spawn(i),
                     new Vector3(.95f, .85f, .95f), color);
                 units[i] = unit;
+                var agent = unit.gameObject.AddComponent<NavMeshAgent>();
+                agents[i] = agent;
+                agent.speed = i == 0 ? 5 : 3.2f;
+                agent.radius = .43f;
+                agent.height = 1.8f;
+                agent.baseOffset = .9f;
+                agent.updateRotation = false;
+                agent.Warp(Spawn(i));
+                waypoints[i] = i % layout.crossroads.Length;
                 traces[i] = Box("Трассер", unit.position, Vector3.one, color);
                 traces[i].gameObject.SetActive(false);
             }
-            destination = units[0].position;
         }
 
-        float LaneX(int lane) => Mathf.Lerp(-8, 8, (lane + .5f) / match.TeamSize) * 1.15f;
-        Vector3 Spawn(int i) => new(LaneX(i % match.TeamSize), .9f, i < match.TeamSize ? -4 : 4);
+        Vector3 Spawn(int index)
+        {
+            var points = index < match.TeamSize ? layout.southSpawns : layout.northSpawns;
+            return points[index % match.TeamSize].position + Vector3.up * .9f;
+        }
+
+        public void ChangeStance()
+        {
+            stance = (stance + 1) % Heights.Length;
+            float height = Heights[stance];
+            agents[0].baseOffset = height / 2;
+            agents[0].speed = 5 * height / Heights[0];
+            units[0].localScale = new Vector3(.95f, height / 2, stance == 2 ? 1.4f : .95f);
+        }
 
         Transform Box(string title, Vector3 pos, Vector3 scale, Color color) =>
             Shape(title, PrimitiveType.Cube, pos, scale, color);
@@ -72,7 +93,7 @@ namespace HolyWar.Gameplay
         public void Resize(Rect viewport)
         {
             view.rect = viewport;
-            view.orthographicSize = Mathf.Max(7.5f, 12 / view.aspect);
+            view.orthographicSize = Mathf.Max(18f, 25f / view.aspect);
         }
 
         public void Command(Vector2 viewportPoint)
@@ -91,8 +112,18 @@ namespace HolyWar.Gameplay
                 target = i;
                 nearest = squared;
             }
-            if (target >= 0) Fire(0, target);
-            else destination = new Vector3(Mathf.Clamp(point.x, -10, 10), .9f, Mathf.Clamp(point.z, -6, -1));
+            if (target >= 0)
+            {
+                if (Visible(0, target)) Fire(0, target);
+            }
+            else if (Physics.Raycast(ray, out var ground) && NavMesh.SamplePosition(ground.point, out var walk, 1.2f, NavMesh.AllAreas))
+                agents[0].SetDestination(walk.position);
+        }
+
+        public void PauseMovement(bool pause)
+        {
+            foreach (var agent in agents)
+                if (agent.isActiveAndEnabled && agent.isOnNavMesh) agent.isStopped = pause;
         }
 
         public void Step(float delta)
@@ -106,19 +137,20 @@ namespace HolyWar.Gameplay
                 if (traceUntil[i] <= match.Elapsed) traces[i].gameObject.SetActive(false);
                 if (fighter.Health == 0) continue;
                 if (!unit.gameObject.activeSelf) RestoreUnit(i);
-                if (i == 0)
+                if (i == 0) continue;
+                var agent = agents[i];
+                if (!agent.pathPending && (!agent.hasPath || agent.remainingDistance < 1))
                 {
-                    unit.position = Vector3.MoveTowards(unit.position, destination, 5 * delta);
-                    continue;
+                    agent.SetDestination(layout.crossroads[waypoints[i]].position);
+                    waypoints[i] = (waypoints[i] + 1) % layout.crossroads.Length;
                 }
-                unit.position = Spawn(i) + Vector3.forward * (.8f * Mathf.Sin(match.Elapsed * .8f + i));
                 if (fighter.ReadyAt > match.Elapsed) continue;
                 int first = i < match.TeamSize ? match.TeamSize : 0;
                 int offset = Random.Range(0, match.TeamSize);
                 for (int j = 0; j < match.TeamSize; j++)
                 {
                     int target = first + (offset + j) % match.TeamSize;
-                    if (match[target].Health == 0) continue;
+                    if (match[target].Health == 0 || !Visible(i, target)) continue;
                     Fire(i, target);
                     break;
                 }
@@ -131,7 +163,7 @@ namespace HolyWar.Gameplay
             var unit = units[index];
             unit.position = Spawn(index);
             unit.gameObject.SetActive(true);
-            if (index == 0) destination = unit.position;
+            agents[index].Warp(Spawn(index));
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -141,6 +173,13 @@ namespace HolyWar.Gameplay
             else if (!units[0].gameObject.activeSelf) RestoreUnit(0);
         }
 #endif
+
+        bool Visible(int from, int to)
+        {
+            Vector3 eye = units[from].position + Vector3.up * units[from].localScale.y * .65f;
+            Vector3 target = units[to].position + Vector3.up * units[to].localScale.y * .65f;
+            return !Physics.Linecast(eye, target, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
 
         void Fire(int from, int to)
         {
