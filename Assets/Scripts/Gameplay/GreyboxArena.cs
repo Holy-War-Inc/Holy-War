@@ -85,7 +85,9 @@ namespace HolyWar.Gameplay
             part.transform.localScale = scale;
             var properties = new MaterialPropertyBlock();
             properties.SetColor(BaseColor, color);
-            part.GetComponent<Renderer>().SetPropertyBlock(properties);
+            var renderer = part.GetComponent<Renderer>();
+            renderer.sharedMaterial = layout.fighterMaterial;
+            renderer.SetPropertyBlock(properties);
             part.GetComponent<Collider>().enabled = false;
             return part.transform;
         }
