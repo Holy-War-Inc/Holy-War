@@ -6,6 +6,7 @@
                 <ui:Label name="arrival-mode" class="eyebrow" />
                 <ui:Label name="score" class="brand" />
             </ui:VisualElement>
+            <ui:Button name="stance" text="Стоя" />
             <ui:Label name="clock" class="brand" />
             <ui:Button name="return-lobby" text="В лобби" />
         </ui:VisualElement>

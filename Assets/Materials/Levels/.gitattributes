@@ -1,0 +1,3 @@
+# Unity stores TerrainData and baked navigation as native binary assets.
+CreekTerrain.asset binary
+FoundryNav.asset binary

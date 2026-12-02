@@ -19,7 +19,7 @@
                 <ui:VisualElement picking-mode="Ignore" class="map-info">
                     <ui:Label picking-mode="Ignore" name="map-state" class="choice-state" />
                     <ui:Label picking-mode="Ignore" name="map-name" class="card-title" />
-                    <ui:Label picking-mode="Ignore" text="Схема компактной арены для двух команд. Уровень в разработке." class="card-copy" />
+                    <ui:Label picking-mode="Ignore" text="Литейный двор. Четыре цеха с проходами и окнами окружают погрузочную площадь." class="card-copy" />
                 </ui:VisualElement>
             </ui:Button>
         </ui:VisualElement>

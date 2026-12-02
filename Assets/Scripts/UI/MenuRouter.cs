@@ -312,6 +312,12 @@ namespace HolyWar.UI
                 var group = new VisualElement();
                 group.AddToClassList("group");
                 content.Add(group);
+                ActionButton(group, "Стрельбище", () =>
+                {
+                    if (launching || HasModal || !AcceptInput()) return;
+                    launching = true;
+                    SceneManager.LoadSceneAsync("TestRange");
+                }).name = "range";
                 foreach (MenuScreen screen in Enum.GetValues(typeof(MenuScreen)))
                     if (screen != MenuScreen.Lobby && screen != MenuScreen.MatchSetup) ActionButton(group, Titles[(int)screen], () => Open(screen));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

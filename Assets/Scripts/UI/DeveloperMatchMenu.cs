@@ -103,6 +103,7 @@ namespace HolyWar.UI
             previousFocus = hud.focusController?.focusedElement;
             hud.SetEnabled(false);
             IsOpen = true;
+            arena.PauseMovement(true);
             UpdateControls();
             overlay.RemoveFromClassList(Hidden);
             close.Focus();
@@ -112,6 +113,7 @@ namespace HolyWar.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            arena.PauseMovement(false);
             overlay.AddToClassList(Hidden);
             hud.SetEnabled(true);
             (previousFocus ?? open).Focus();
