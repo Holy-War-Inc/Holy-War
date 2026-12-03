@@ -94,6 +94,8 @@ public class DeathmatchTests
         router.SetSelection(MatchConfig.TeamDeathmatch.Mode, MatchConfig.TeamDeathmatch.Map);
         var root = router.GetComponent<UIDocument>().rootVisualElement;
         Assert.That(root.Q<Button>("dev-menu"), Is.Null);
+        Submit(root.Q<Button>("edit-match"));
+        yield return new WaitForSecondsRealtime(.2f);
         Submit(root.Q<Button>("launch"));
         yield return WaitFor(() => SceneManager.GetActiveScene().name == "GreyboxMatch");
 

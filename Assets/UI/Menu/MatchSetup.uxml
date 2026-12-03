@@ -30,7 +30,9 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="setup-actions">
+        <ui:VisualElement name="match-options" />
         <ui:Button name="discard" text="Назад" />
-        <ui:Button name="confirm" text="Подтвердить выбор" class="primary" />
+        <ui:Button name="confirm" text="Подтвердить выбор" />
+        <ui:Button name="launch" text="Начать матч" class="primary" />
     </ui:VisualElement>
 </ui:UXML>

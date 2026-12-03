@@ -117,8 +117,6 @@ public class LevelTests
         var next = root.Q<Button>("next-map");
         if (root.Q<Label>("map-name").text != MatchConfig.Practice.Map) Submit(next);
         Assert.That(root.Q<Label>("mode-name").text, Is.EqualTo(MatchConfig.Practice.Mode));
-        Submit(root.Q<Button>("confirm"));
-        yield return new WaitForSecondsRealtime(.2f);
         Submit(root.Q<Button>("launch"));
         for (int i=0; i<180 && SceneManager.GetActiveScene().name != "TestRange"; i++) yield return null;
         var session = Object.FindAnyObjectByType<PracticeSession>();

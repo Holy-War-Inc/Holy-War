@@ -1,9 +1,11 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using Screen = UnityEngine.Device.Screen;
 
 namespace HolyWar.UI
 {
@@ -14,7 +16,7 @@ namespace HolyWar.UI
     public sealed class MenuRouter : MonoBehaviour
     {
         const string SkinKey = "holywar.operator.armoredMulticam";
-        static readonly string[] Titles = { "Лобби", "Снаряжение", "Оператор", "Настройки", "Задания", "Результат", "Параметры матча" };
+        static readonly string[] Titles = { "Главная", "Снаряжение", "Оператор", "Настройки", "Задания", "Результат", "Подготовка матча" };
         [SerializeField] GameObject multicam;
         [SerializeField] GameObject armoredMulticam;
         readonly Stack<MenuScreen> history = new();
@@ -27,6 +29,7 @@ namespace HolyWar.UI
         SettingsView settingsView;
         VisualElement settingsElement;
         bool launching;
+        bool hasNotice = true;
         GameObject lobbyStage;
         GameObject lobbySkin;
         LobbyStage.DragRotation skinRotation;
@@ -51,7 +54,7 @@ namespace HolyWar.UI
             if (instance != null && instance != setupElement)
             {
                 setupElement = instance;
-                matchSetup = new MatchSetupView(instance, ConfirmSelection, Back);
+                matchSetup = new MatchSetupView(instance, ConfirmSelection, StartMatch, Back);
             }
             var settings = root.Q("settings-view");
             if (settings != null && settings != settingsElement)
@@ -78,6 +81,7 @@ namespace HolyWar.UI
             close.clicked += CloseModal;
             overlay.style.display = DisplayStyle.None;
             root.RegisterCallback<GeometryChangedEvent>(OnGeometry);
+            scroll.RegisterCallback<GeometryChangedEvent>(OnScrollGeometry);
             root.RegisterCallback<NavigationCancelEvent>(OnCancel);
             escape = new InputAction("Menu Back", InputActionType.Button, "<Keyboard>/escape");
             escape.performed += HandleEscape;
@@ -94,10 +98,12 @@ namespace HolyWar.UI
             backSettings.clicked -= Back;
             close.clicked -= CloseModal;
             root.UnregisterCallback<GeometryChangedEvent>(OnGeometry);
+            scroll.UnregisterCallback<GeometryChangedEvent>(OnScrollGeometry);
             root.UnregisterCallback<NavigationCancelEvent>(OnCancel);
             HasModal = false;
             returnFocus = null;
             nextInput = 0;
+            launching = false;
         }
 
         void OnCancel(NavigationCancelEvent evt)
@@ -110,7 +116,12 @@ namespace HolyWar.UI
 
         void OpenSettings() => Open(MenuScreen.Settings);
 
-        void Update() => ApplyInsets();
+        void Update()
+        {
+            ApplyInsets();
+            if (lobbySkin && lobbySkin.activeInHierarchy)
+                LobbyStage.AnimateIdle(lobbySkin.transform, Time.unscaledTime);
+        }
 
         Rect lastArea;
         Vector2 lastSize;
@@ -121,13 +132,22 @@ namespace HolyWar.UI
             ApplyInsets();
         }
 
+        void OnScrollGeometry(GeometryChangedEvent evt)
+        {
+            lastSize = Vector2.zero;
+            ApplyInsets();
+        }
+
         void ApplyInsets()
         {
             var area = Screen.safeArea;
             var size = root.layout.size;
-            if (size == lastSize && area == lastArea || Screen.width <= 0 || Screen.height <= 0) return;
-            if (Current == MenuScreen.Lobby || Current == MenuScreen.Operator)
-                root.Q(className: "stage").style.minHeight = Mathf.Max(300, area.height * size.y / Screen.height - 54);
+            if (!(size.x > 0 && size.y > 0) || Screen.width <= 0 || Screen.height <= 0 ||
+                size == lastSize && area == lastArea) return;
+            if (Current == MenuScreen.Lobby && scroll.layout.height > 0)
+                root.Q(className: "stage").style.minHeight = Mathf.Max(268, scroll.layout.height - 2f);
+            else if (Current == MenuScreen.Operator)
+                root.Q(className: "stage").style.minHeight = Mathf.Max(268, area.height * size.y / Screen.height - 54f);
             else root.Q(className: "stage").style.minHeight = StyleKeyword.Null;
             lastSize = size;
             lastArea = area;
@@ -244,12 +264,15 @@ namespace HolyWar.UI
             root.EnableInClassList("lobby", lobby);
             root.EnableInClassList("operator", Current == MenuScreen.Operator);
             root.EnableInClassList("settings", settings);
+            root.EnableInClassList("match-setup", Current == MenuScreen.MatchSetup);
             lobbyStage.SetActive(showStage);
             lastSize = Vector2.zero;
             content.Clear();
+            root.Q("lobby-footer").Clear();
             scroll.scrollOffset = Vector2.zero;
             root.Q<Label>("heading").text = Titles[(int)Current];
-            root.Q<Label>("breadcrumb").text = lobby || settings ? Titles[(int)Current] : "Меню  /  " + Titles[(int)Current];
+            root.Q<Label>("breadcrumb").text = lobby || settings || Current == MenuScreen.MatchSetup ? Titles[(int)Current] : "Меню  /  " + Titles[(int)Current];
+            if (lobby) DrawLobbyChrome();
             if (panels.TryGetValue(Current, out var render)) render(content);
             else DrawDefaultPanel();
             if (!lobby && !settings && Current != MenuScreen.MatchSetup && Current != MenuScreen.Operator)
@@ -279,8 +302,8 @@ namespace HolyWar.UI
             picker.AddToClassList("skin-picker");
             content.Add(picker);
             Detail(picker, "Выбор скина");
-            var uniform = new Button { name = "skin-multicam", text = "Multicam · форма" };
-            var armor = new Button { name = "skin-multicam-armored", text = "Multicam · броня" };
+            var uniform = new Button { name = "skin-multicam", text = "Мультикам · форма" };
+            var armor = new Button { name = "skin-multicam-armored", text = "Мультикам · броня" };
             uniform.clicked += () => Select(false);
             armor.clicked += () => Select(true);
             picker.Add(uniform);
@@ -318,84 +341,212 @@ namespace HolyWar.UI
             Draw();
         }
 
-        void DrawLaunchCard()
+        void DrawMatchEntry()
         {
-            var config = MatchConfig.Resolve(Mode, Map);
-            var card = new Button(() => Open(MenuScreen.MatchSetup))
-            {
-                name = "edit-match",
-                tooltip = "Выбрать режим и карту"
-            };
-            card.AddToClassList("launch-card");
-            var dock = new VisualElement();
-            dock.AddToClassList("launch-dock");
-            content.Add(dock);
-            dock.Add(card);
-            var art = new VisualElement { pickingMode = PickingMode.Ignore };
-            art.AddToClassList("map-art");
-            art.AddToClassList("launch-art");
-            if (config?.IsPractice != true) card.Add(art);
-            var info = new VisualElement { pickingMode = PickingMode.Ignore };
-            info.AddToClassList("launch-info");
-            card.Add(info);
-            var title = new Label($"{Mode ?? "Режим не выбран"}\n{Map ?? "Карта не выбрана"}");
-            title.name = "launch-title";
-            title.pickingMode = PickingMode.Ignore;
-            title.AddToClassList("launch-title");
-            info.Add(title);
-            var detail = new Label(config == null ? "Для запуска выберите режим и карту." :
-                config.IsPractice ? "Стрельбище  ·  Свободная практика" : $"{config.Format}  ·  {config.TimeLimitMinutes} мин");
-            detail.pickingMode = PickingMode.Ignore;
-            detail.AddToClassList("card-copy");
-            info.Add(detail);
-            var arrow = new Label("›") { pickingMode = PickingMode.Ignore };
-            arrow.AddToClassList("launch-arrow");
-            card.Add(arrow);
-            var launch = ActionButton(dock, "Играть", StartMatch);
-            launch.name = "launch";
+            var launch = ActionButton(content, "В БОЙ", () => Open(MenuScreen.MatchSetup));
+            launch.name = "edit-match";
             launch.AddToClassList("primary");
-            launch.SetEnabled(config != null);
+            launch.AddToClassList("lobby-match-entry");
+        }
+
+        static RadioButtonGroup CreatePerspectivePicker()
+        {
             var perspective = new RadioButtonGroup("Вид камеры", new List<string> { "1-е лицо", "3-е лицо" })
             {
                 name = "perspective",
                 value = MatchConfig.ThirdPerson ? 1 : 0
             };
             perspective.RegisterValueChangedCallback(evt => MatchConfig.SelectThirdPerson(evt.newValue == 1));
-            dock.Insert(0, perspective);
+            return perspective;
         }
 
-        void StartMatch()
+        void StartMatch(string mode, string map)
         {
-            var config = MatchConfig.Resolve(Mode, Map);
-            if (config == null || Current != MenuScreen.Lobby || launching || HasModal || !AcceptInput()) return;
-            LoadMatch(config);
+            var config = MatchConfig.Resolve(mode, map);
+            if (config == null || Current != MenuScreen.MatchSetup || launching || HasModal || !AcceptInput()) return;
+            config.SaveSelection();
+            SetSelection(mode, map);
+            StartCoroutine(LoadMatch(config));
         }
 
-        void LoadMatch(MatchConfig config)
+        IEnumerator LoadMatch(MatchConfig config)
         {
-            if (!Application.CanStreamedLevelBeLoaded(config.ScenePath))
-            {
-                RenderState(content, ContentState.Error, "Сцена выбранной карты отсутствует в сборке.", Draw);
-                return;
-            }
             launching = true;
-            openSettings.SetEnabled(false);
             skinRotation.Cancel();
-            MatchConfig.Active = config;
-            RenderState(content, ContentState.Loading, config.Mode + "   /   " + config.Map);
-            SceneManager.LoadSceneAsync(config.ScenePath);
+            root.Q("lobby-profile").SetEnabled(false);
+            root.Q("lobby-footer").SetEnabled(false);
+            RenderState(content, ContentState.Ready, config.IsPractice ? "Подготовка тренировки…" : "Поиск локального матча…");
+            yield return null;
+
+            if (Application.CanStreamedLevelBeLoaded(config.ScenePath))
+            {
+                MatchConfig.Active = config;
+                RenderState(content, ContentState.Loading, config.Mode + " / " + config.DisplayMap);
+                var operation = SceneManager.LoadSceneAsync(config.ScenePath);
+                if (operation != null) yield break;
+                MatchConfig.Active = null;
+            }
+
+            launching = false;
+            root.Q("lobby-profile").SetEnabled(true);
+            root.Q("lobby-footer").SetEnabled(true);
+            RenderState(content, ContentState.Error, "Не удалось открыть выбранную карту.", Draw);
+        }
+
+        void DrawLobbyChrome()
+        {
+            var profile = root.Q("lobby-profile");
+            while (profile.childCount > 1) profile.RemoveAt(0);
+            profile.Add(new VisualElement { name = "avatar", tooltip = "Аватар оператора" });
+            var identity = new VisualElement { name = "identity" };
+            profile.Add(identity);
+            identity.Add(new Label("Рекрут · ур. 1") { name = "player-name" });
+            identity.Add(new ProgressBar { name = "xp", highValue = 100, title = "Опыт 0 / 100" });
+            profile.Add(new Label("Офлайн") { name = "connection", tooltip = "Локальный профиль" });
+            profile.Add(new Label("Кредиты  0    Жетоны  0") { name = "currencies" });
+            Locked(profile, "+", "Пополнение · Скоро");
+            var notices = ActionButton(profile, hasNotice ? "Увед. •" : "Увед.", () =>
+            {
+                if (ShowModal("Уведомления", box => Detail(box, hasNotice
+                    ? "Командный пункт открыт. Командный бой и тренировка доступны локально."
+                    : "Новых уведомлений нет.")))
+                {
+                    hasNotice = false;
+                    profile.Q<Button>("notices").text = "Увед.";
+                    profile.Q<Button>("notices").RemoveFromClassList("unread");
+                }
+            });
+            notices.name = "notices";
+            notices.EnableInClassList("unread", hasNotice);
+            openSettings.BringToFront();
+
+            var footer = root.Q("lobby-footer");
+            AddTab("home", "Главная", MenuScreen.Lobby);
+            AddTab("loadout", "Снаряжение", MenuScreen.Loadout, !panels.ContainsKey(MenuScreen.Loadout));
+            AddTab("operator", "Оператор", MenuScreen.Operator);
+            AddTab("tasks", "Задания", MenuScreen.Tasks);
+            AddTab("store", "Магазин", null, true);
+
+            void AddTab(string key, string title, MenuScreen? screen, bool soon = false)
+            {
+                var tab = new Button(() =>
+                {
+                    if (screen.HasValue) Open(screen.Value);
+                }) { name = "nav-" + key, tooltip = soon ? title + " · Скоро" : title };
+                AddNavContent(tab, key, title, soon);
+
+                bool current = screen == Current;
+                tab.EnableInClassList("nav-current", current);
+                tab.SetEnabled(screen.HasValue && !current);
+                footer.Add(tab);
+            }
+        }
+
+        static void AddNavContent(Button button, string key, string title, bool soon)
+        {
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("nav-icon");
+            icon.generateVisualContent += context => DrawNavIcon(context, key, icon.resolvedStyle.color);
+            button.Add(icon);
+            var caption = new Label(title) { pickingMode = PickingMode.Ignore };
+            caption.AddToClassList("nav-caption");
+            button.Add(caption);
+            if (soon)
+            {
+                var status = new Label("Скоро") { pickingMode = PickingMode.Ignore };
+                status.AddToClassList("nav-soon");
+                button.Add(status);
+            }
+        }
+
+        static void DrawNavIcon(MeshGenerationContext context, string key, Color color)
+        {
+            var pen = context.painter2D;
+            pen.strokeColor = color;
+            pen.lineWidth = 1.5f;
+            pen.lineJoin = LineJoin.Round;
+            pen.lineCap = LineCap.Round;
+
+            void Stroke(params (float x, float y)[] points)
+            {
+                pen.BeginPath();
+                pen.MoveTo(new Vector2(points[0].x, points[0].y));
+                for (int i = 1; i < points.Length; i++)
+                    pen.LineTo(new Vector2(points[i].x, points[i].y));
+                pen.Stroke();
+            }
+
+            switch (key)
+            {
+                case "home":
+                    Stroke((2, 9), (10, 2), (18, 9));
+                    Stroke((4, 8), (4, 18), (8, 18), (8, 13), (12, 13), (12, 18), (16, 18), (16, 8));
+                    break;
+                case "loadout":
+                    Stroke((2, 7), (18, 7), (18, 17), (2, 17), (2, 7));
+                    Stroke((7, 7), (7, 4), (13, 4), (13, 7));
+                    Stroke((2, 11), (8, 11), (8, 13), (12, 13), (12, 11), (18, 11));
+                    break;
+                case "operator":
+                    Stroke((3, 10), (4, 6), (7, 3), (13, 3), (16, 6), (17, 10), (3, 10));
+                    Stroke((5, 10), (6, 15), (10, 18), (14, 15), (15, 10));
+                    break;
+                case "tasks":
+                    Stroke((6, 4), (3, 4), (3, 18), (17, 18), (17, 4), (14, 4));
+                    Stroke((6, 3), (14, 3), (14, 6), (6, 6), (6, 3));
+                    Stroke((6, 12), (9, 15), (14, 10));
+                    break;
+                case "events":
+                    Stroke((3, 5), (17, 5), (17, 18), (3, 18), (3, 5));
+                    Stroke((6, 2), (6, 7));
+                    Stroke((14, 2), (14, 7));
+                    Stroke((3, 9), (17, 9));
+                    Stroke((7, 13), (13, 13));
+                    break;
+                case "pass":
+                    Stroke((3, 5), (17, 5), (17, 8), (14, 10), (17, 12), (17, 15),
+                        (3, 15), (3, 12), (6, 10), (3, 8), (3, 5));
+                    Stroke((10, 8), (10, 12));
+                    break;
+                case "season":
+                    Stroke((5, 18), (5, 3), (16, 3), (13, 7), (16, 11), (5, 11));
+                    break;
+                case "store":
+                    Stroke((2, 7), (18, 7), (17, 18), (3, 18), (2, 7));
+                    Stroke((6, 7), (6, 5), (8, 3), (12, 3), (14, 5), (14, 7));
+                    break;
+            }
+        }
+
+        static void AddShortcut(VisualElement parent, string key, string title, Action action)
+        {
+            bool soon = action == null;
+            var button = new Button(action) { name = "shortcut-" + key, tooltip = soon ? title + " · Скоро" : title };
+            AddNavContent(button, key, title, soon);
+            button.SetEnabled(!soon);
+            parent.Add(button);
+        }
+
+        static void Locked(VisualElement parent, string title, string tooltip = null)
+        {
+            var button = ActionButton(parent, title, null);
+            button.tooltip = tooltip;
+            button.SetEnabled(false);
         }
 
         void DrawDefaultPanel()
         {
             if (Current == MenuScreen.Lobby)
             {
-                DrawLaunchCard();
+                DrawMatchEntry();
                 var group = new VisualElement();
                 group.AddToClassList("lobby-nav");
                 content.Add(group);
-                foreach (var screen in new[] { MenuScreen.Loadout, MenuScreen.Operator, MenuScreen.Tasks, MenuScreen.Result })
-                    ActionButton(group, Titles[(int)screen], () => Open(screen));
+                AddShortcut(group, "events", "События", () => ShowModal("События", box =>
+                    Detail(box, "Открытие командного пункта — локальная сводка.")));
+                AddShortcut(group, "tasks", "Задания", () => Open(MenuScreen.Tasks));
+                AddShortcut(group, "pass", "Боевой пропуск", null);
+                AddShortcut(group, "season", "Сезон", null);
                 return;
             }
             if (Current == MenuScreen.Settings)
@@ -405,7 +556,7 @@ namespace HolyWar.UI
             }
             if (Current == MenuScreen.MatchSetup)
             {
-                matchSetup.Show(content, Mode, Map);
+                matchSetup.Show(content, Mode, Map, CreatePerspectivePicker());
                 return;
             }
             if (Current == MenuScreen.Operator)
@@ -414,8 +565,8 @@ namespace HolyWar.UI
                 return;
             }
             string message = Current switch {
-                MenuScreen.Loadout => "Комплект снаряжения ещё не назначен.",
-                MenuScreen.Tasks => "Доступных заданий пока нет.",
+                MenuScreen.Loadout => "Оружие и комплекты · Скоро",
+                MenuScreen.Tasks => "Доступных заданий пока нет. Новые задания · Скоро.",
                 MenuScreen.Result => "Здесь появится результат завершённого матча.",
                 _ => "Параметры пока недоступны."
             };
