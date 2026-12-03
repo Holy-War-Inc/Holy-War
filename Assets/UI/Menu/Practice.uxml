@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="FighterControls" src="FighterControls.uxml" />
     <Style src="Menu.uss" />
     <ui:VisualElement name="practice" class="match">
         <ui:VisualElement class="match-bar">
@@ -7,7 +8,9 @@
             <ui:Button name="damage" text="Мягкий грунт · вкл." />
             <ui:Button name="exit" text="В лобби" />
         </ui:VisualElement>
-        <ui:VisualElement name="field" class="match-field" />
+        <ui:VisualElement name="field" class="match-field">
+            <ui:Instance template="FighterControls" class="controls-host" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:Label name="hint" class="match-status" />
     </ui:VisualElement>
 </ui:UXML>

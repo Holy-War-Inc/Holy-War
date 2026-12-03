@@ -19,9 +19,14 @@
                 <ui:VisualElement picking-mode="Ignore" class="map-info">
                     <ui:Label picking-mode="Ignore" name="map-state" class="choice-state" />
                     <ui:Label picking-mode="Ignore" name="map-name" class="card-title" />
-                    <ui:Label picking-mode="Ignore" text="Литейный двор. Четыре цеха с проходами и окнами окружают погрузочную площадь." class="card-copy" />
+                    <ui:Label picking-mode="Ignore" name="map-detail" class="card-copy" />
                 </ui:VisualElement>
             </ui:Button>
+            <ui:VisualElement class="map-pager">
+                <ui:Button name="prev-map" text="‹" tooltip="Предыдущая карта" />
+                <ui:Label name="page" class="choice-state" />
+                <ui:Button name="next-map" text="›" tooltip="Следующая карта" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="setup-actions">

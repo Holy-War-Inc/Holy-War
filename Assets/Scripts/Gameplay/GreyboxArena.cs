@@ -19,23 +19,24 @@ namespace HolyWar.Gameplay
         MatchLayout layout;
         NavMeshAgent[] agents;
         int[] waypoints;
-        int stance;
-        static readonly float[] Heights = {1.8f, 1.1f, .55f};
-        public string StanceName => stance switch { 0 => "Стоя", 1 => "Сидя", _ => "Лёжа" };
+        FighterMotor motor;
+        FighterCamera rig;
+        Collider[] hitboxes;
+        public string StanceName => motor.StanceName;
+        public FighterCamera ViewRig => rig;
 
-        public void Populate(Deathmatch rules, Camera camera)
+        public void Populate(Deathmatch rules, Camera camera, bool thirdPerson)
         {
             match = rules;
             view = camera;
-            view.orthographic = true;
             view.clearFlags = CameraClearFlags.SolidColor;
             view.backgroundColor = Steel;
-            view.transform.SetPositionAndRotation(new Vector3(0, 56, -19), Quaternion.LookRotation(new Vector3(0, -56, 19)));
             layout = FindAnyObjectByType<MatchLayout>();
             layout.LoadNavigation();
             agents = new NavMeshAgent[2 * match.TeamSize];
             waypoints = new int[agents.Length];
             units = new Transform[2 * match.TeamSize];
+            hitboxes = new Collider[units.Length];
             traces = new Transform[units.Length];
             traceUntil = new float[units.Length];
             for (int i = 0; i < units.Length; i++)
@@ -44,15 +45,28 @@ namespace HolyWar.Gameplay
                 var unit = Shape(i == 0 ? "Игрок" : $"Бот {i}", PrimitiveType.Capsule, Spawn(i),
                     new Vector3(.95f, .85f, .95f), color);
                 units[i] = unit;
-                var agent = unit.gameObject.AddComponent<NavMeshAgent>();
-                agents[i] = agent;
-                agent.speed = i == 0 ? 5 : 3.2f;
-                agent.radius = .43f;
-                agent.height = 1.8f;
-                agent.baseOffset = .9f;
-                agent.updateRotation = false;
-                agent.Warp(Spawn(i));
-                waypoints[i] = i % layout.crossroads.Length;
+                if (i == 0)
+                {
+                    motor = FighterMotor.Create(unit, Spawn(i) - Vector3.up * .9f, thirdPerson);
+                    units[i] = motor.transform;
+                    rig = new FighterCamera(motor, view, thirdPerson);
+                }
+                else
+                {
+                    unit.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
+                    hitboxes[i] = unit.GetComponent<Collider>();
+                    hitboxes[i].enabled = true;
+                    hitboxes[i].isTrigger = true;
+                    var agent = unit.gameObject.AddComponent<NavMeshAgent>();
+                    agents[i] = agent;
+                    agent.speed = 3.2f;
+                    agent.radius = .43f;
+                    agent.height = 1.8f;
+                    agent.baseOffset = .9f;
+                    agent.updateRotation = false;
+                    agent.Warp(Spawn(i));
+                    waypoints[i] = i % layout.crossroads.Length;
+                }
                 traces[i] = Box("Трассер", unit.position, Vector3.one, color);
                 traces[i].gameObject.SetActive(false);
             }
@@ -64,13 +78,13 @@ namespace HolyWar.Gameplay
             return points[index % match.TeamSize].position + Vector3.up * .9f;
         }
 
-        public void ChangeStance()
+        public void ChangeStance() => motor.CycleStance();
+
+        public void Control(Vector2 move, Vector2 look, bool sprint, int lean, float dt)
         {
-            stance = (stance + 1) % Heights.Length;
-            float height = Heights[stance];
-            agents[0].baseOffset = height / 2;
-            agents[0].speed = 5 * height / Heights[0];
-            units[0].localScale = new Vector3(.95f, height / 2, stance == 2 ? 1.4f : .95f);
+            if (match.Phase != MatchPhase.InProgress) return;
+            rig.Step(look, lean, dt);
+            motor.Step(move, rig.Yaw, sprint, match[0].ReadyAt > match.Elapsed || lean != 0, dt);
         }
 
         Transform Box(string title, Vector3 pos, Vector3 scale, Color color) =>
@@ -95,37 +109,29 @@ namespace HolyWar.Gameplay
         public void Resize(Rect viewport)
         {
             view.rect = viewport;
-            view.orthographicSize = Mathf.Max(18f, 25f / view.aspect);
+
         }
 
         public void Command(Vector2 viewportPoint)
         {
             if (match.Phase != MatchPhase.InProgress) return;
             Ray ray = view.ViewportPointToRay(viewportPoint);
-            var plane = new Plane(Vector3.up, units[0].position);
-            if (!plane.Raycast(ray, out float distance)) return;
-            Vector3 point = ray.GetPoint(distance);
+            float distance = Physics.Raycast(ray, out var wall, 200, FighterMotor.WorldMask,
+                QueryTriggerInteraction.Ignore) ? wall.distance : 200;
             int target = -1;
-            float nearest = 1.45f * 1.45f;
-            for (int i = match.TeamSize; i < units.Length; i++)
+            for (int i = 1; i < units.Length; i++)
             {
-                float squared = (units[i].position - point).sqrMagnitude;
-                if (match[i].Health == 0 || squared >= nearest) continue;
+                if (match[i].Health == 0 || !hitboxes[i].Raycast(ray, out var hit, distance)) continue;
                 target = i;
-                nearest = squared;
+                distance = hit.distance;
             }
-            if (target >= 0)
-            {
-                if (Visible(0, target)) Fire(0, target);
-            }
-            else if (Physics.Raycast(ray, out var ground) && NavMesh.SamplePosition(ground.point, out var walk, 1.2f, NavMesh.AllAreas))
-                agents[0].SetDestination(walk.position);
+            if (target >= match.TeamSize && Visible(0, target)) Fire(0, target);
         }
 
         public void PauseMovement(bool pause)
         {
             foreach (var agent in agents)
-                if (agent.isActiveAndEnabled && agent.isOnNavMesh) agent.isStopped = pause;
+                if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh) agent.isStopped = pause;
         }
 
         public void Step(float delta)
@@ -163,9 +169,9 @@ namespace HolyWar.Gameplay
         void RestoreUnit(int index)
         {
             var unit = units[index];
-            unit.position = Spawn(index);
+            unit.position = index == 0 ? Spawn(index) - Vector3.up * .9f : Spawn(index);
             unit.gameObject.SetActive(true);
-            agents[index].Warp(Spawn(index));
+            if (index != 0) agents[index].Warp(Spawn(index));
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -178,15 +184,16 @@ namespace HolyWar.Gameplay
 
         bool Visible(int from, int to)
         {
-            Vector3 eye = units[from].position + Vector3.up * units[from].localScale.y * .65f;
-            Vector3 target = units[to].position + Vector3.up * units[to].localScale.y * .65f;
+            Vector3 eye = units[from].position + Vector3.up * (from == 0 ? motor.EyeHeight : units[from].localScale.y * .65f);
+            Vector3 target = units[to].position + Vector3.up * (to == 0 ? motor.EyeHeight : units[to].localScale.y * .65f);
             return !Physics.Linecast(eye, target, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
         void Fire(int from, int to)
         {
             if (!match.Shoot(from, to)) return;
-            Vector3 start = units[from].position;
+            if (from == 0) rig.Recoil(1.8f);
+            Vector3 start = from == 0 ? motor.transform.position + Vector3.up * motor.EyeHeight : units[from].position;
             Vector3 end = units[to].position;
             var trace = traces[from];
             trace.position = (start + end) * .5f;

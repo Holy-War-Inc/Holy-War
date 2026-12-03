@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="fighter-controls" class="fighter-controls" picking-mode="Ignore">
+        <ui:VisualElement name="reticle" class="reticle" picking-mode="Ignore">
+            <ui:VisualElement class="reticle-dot" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="move-pad" class="move-pad" picking-mode="Ignore">
+            <ui:VisualElement class="pad-axis horizontal" picking-mode="Ignore" />
+            <ui:VisualElement class="pad-axis vertical" picking-mode="Ignore" />
+            <ui:VisualElement name="move-thumb" class="move-thumb" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Button name="sprint" text="Спринт" class="field-key sprint-key" />
+        <ui:Button name="fire" text="Огонь" class="field-key fire-key" tooltip="Действие по центру прицела" />
+        <ui:Button name="stance" text="Стоя" class="field-key stance-key" tooltip="Сменить стойку" />
+        <ui:Button name="lean-left" text="Наклон Л" class="field-key lean-left" tooltip="Наклон влево" />
+        <ui:Button name="lean-right" text="Наклон П" class="field-key lean-right" tooltip="Наклон вправо" />
+    </ui:VisualElement>
+</ui:UXML>

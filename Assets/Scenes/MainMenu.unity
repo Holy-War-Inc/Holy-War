@@ -453,6 +453,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bbfee6039172a80ea8f69506090832d0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HolyWar.Menu::HolyWar.UI.MenuRouter
+  multicam: {fileID: 919132149155446097, guid: f5c40695a0c0a9824b6ad252c823d044, type: 3}
+  armoredMulticam: {fileID: 919132149155446097, guid: 13d6f3e0a6171e5ed86242395491a008, type: 3}
 --- !u!114 &812381587
 MonoBehaviour:
   m_ObjectHideFlags: 0
