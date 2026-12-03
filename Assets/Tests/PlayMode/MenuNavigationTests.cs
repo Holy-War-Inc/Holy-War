@@ -50,7 +50,7 @@ public class MenuNavigationTests
         var config = MatchConfig.TeamDeathmatch;
         Assert.That(router.Mode, Is.EqualTo(config.Mode));
         Assert.That(router.Map, Is.EqualTo(config.Map));
-        Assert.That(root.Q<Button>("edit-match").enabledSelf, Is.True);
+        Assert.That(root.Q<Button>("local-game").enabledSelf, Is.True);
 
         PlayerPrefs.SetString(SelectionKey, "removed-mode/removed-map");
         yield return SceneManager.LoadSceneAsync("MainMenu");
@@ -58,9 +58,11 @@ public class MenuNavigationTests
         Assert.That(reloaded.Mode, Is.EqualTo(config.Mode));
         Assert.That(reloaded.Map, Is.EqualTo(config.Map));
         root = reloaded.GetComponent<UIDocument>().rootVisualElement;
-        Submit(root.Q<Button>("edit-match"));
-        Assert.That(reloaded.Current, Is.EqualTo(MenuScreen.MatchSetup));
+        Submit(root.Q<Button>("local-game"));
+        Assert.That(reloaded.Current, Is.EqualTo(MenuScreen.LocalGame));
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
+        Assert.That(root.Q("lobby-features"), Is.Null);
+        Assert.That(root.Q<Label>("launch-title").text, Does.Contain(config.DisplayMap));
         yield return AfterTransition;
         var launch = root.Q<Button>("launch");
         Assert.That(launch.enabledSelf, Is.True);
@@ -77,13 +79,13 @@ public class MenuNavigationTests
         int previous = PlayerPrefs.GetInt(key);
         try
         {
-            Submit(root.Q<Button>("edit-match"));
+            Submit(root.Q<Button>("local-game"));
             yield return AfterTransition;
             var group = root.Q<RadioButtonGroup>("perspective");
             group.value = 1;
             yield return SceneManager.LoadSceneAsync("MainMenu");
             root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-            Submit(root.Q<Button>("edit-match"));
+            Submit(root.Q<Button>("local-game"));
             yield return AfterTransition;
             Assert.That(root.Q<RadioButtonGroup>("perspective").value, Is.EqualTo(1));
             Submit(root.Q<Button>("launch"));
@@ -101,62 +103,107 @@ public class MenuNavigationTests
     }
 
     [UnityTest]
-    public IEnumerator LobbyButtonsOpenEveryPanelAndKeepSelection()
+    public IEnumerator LobbyCardsAndHeaderKeepSelection()
     {
         router.SetSelection("Тестовый режим", "Карта Б");
-        Assert.That(root.Q<Label>("launch-map"), Is.Null);
-        Assert.That(root.Q<Label>("launch-title"), Is.Null);
-        var footer = root.Q("lobby-footer");
-        Assert.That(footer.Q<Button>("nav-store").enabledInHierarchy, Is.False);
-        Assert.That(footer.Q<Button>("nav-store").Q<Label>(className: "nav-soon").text, Is.EqualTo("Скоро"));
-        Assert.That(footer.Q<Button>("nav-home").ClassListContains("nav-current"), Is.True);
-        Assert.That(footer.Query(className: "nav-icon").ToList(), Has.Count.EqualTo(5));
-        Assert.That(root.Q("lobby-profile").Query<Button>().Where(b => b.text == "+").First().enabledInHierarchy, Is.False);
-        foreach (var key in new[] { "shortcut-pass", "shortcut-season" })
+        Assert.That(root.Q("lobby-footer"), Is.Null);
+        Assert.That(root.Q("connection"), Is.Null);
+        Assert.That(root.Q("battery-percent"), Is.Null);
+        Assert.That(root.Q("battery-fill").style.width.value.value,
+            Is.EqualTo(Mathf.Clamp01(SystemInfo.batteryLevel) * 100f).Within(.01f));
+        Assert.That(root.Q("lobby-features").Q("nav-store"), Is.Not.Null);
+        Assert.That(root.Q("lobby-modes").Q("local-game"), Is.Not.Null);
+        Assert.That(root.Q("lobby-modes").Q("nav-loadout"), Is.Null);
+        foreach (var key in new[] { "online-game", "hardcore-game", "lobby-events", "lobby-tasks", "lobby-pass" })
         {
             var locked = root.Q<Button>(key);
             Assert.That(locked.enabledInHierarchy, Is.False);
-            Assert.That(locked.Q<Label>(className: "nav-soon").text, Is.EqualTo("Скоро"));
-        }
-        foreach (var (screen, tab) in new[] { (MenuScreen.Loadout, "nav-loadout"), (MenuScreen.Operator, "nav-operator"), (MenuScreen.Tasks, "nav-tasks") })
-        {
-            Submit(footer.Q<Button>(tab));
-            Assert.That(router.Current, Is.EqualTo(screen));
-            router.Open(MenuScreen.Lobby);
-            Assert.That(router.Current, Is.EqualTo(screen));
-            yield return AfterTransition;
-            Submit(root.Q("content").Query<Button>().Where(b => b.text == "Назад").First());
-            Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
-            yield return AfterTransition;
+            Assert.That(locked.Q<Label>(className: "lobby-card-note").text, Is.EqualTo("Coming soon"));
         }
 
-        foreach (var (key, title) in new[] { ("shortcut-events", "События"), ("notices", "Увед.") })
+        Submit(root.Q<Button>("nav-loadout"));
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.Loadout));
+        yield return AfterTransition;
+        Submit(root.Q("content").Query<Button>().Where(b => b.text == "Назад").First());
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+        yield return AfterTransition;
+
+        foreach (var (key, title) in new[] { ("nav-store", "Магазин"), ("notices", "Уведомления") })
         {
-            var button = root.Q<Button>(key);
-            Submit(button);
+            Submit(root.Q<Button>(key));
             Assert.That(router.HasModal, Is.True, title);
+            Assert.That(root.Q<Label>("modal-title").text, Is.EqualTo(title));
             yield return AfterTransition;
             Submit(root.Q<Button>("close"));
             Assert.That(router.HasModal, Is.False, title);
             yield return AfterTransition;
         }
         Assert.That(root.Q<Button>("notices").ClassListContains("unread"), Is.False);
-        Submit(root.Q<Button>("shortcut-tasks"));
-        Assert.That(router.Current, Is.EqualTo(MenuScreen.Tasks));
-        yield return AfterTransition;
-        router.Back();
-        yield return AfterTransition;
-        var settings = root.Q("header").Q<Button>("open-settings");
-        Assert.That(root.Q("content").Query<Button>().Where(b => b.text == "Настройки").First(), Is.Null);
-        Submit(settings);
+
+        Submit(root.Q<Button>("open-settings"));
         Assert.That(router.Current, Is.EqualTo(MenuScreen.Settings));
         yield return AfterTransition;
+        Assert.That(root.Q("lobby-chrome").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
         Submit(root.Q<Button>("back-settings"));
         yield return AfterTransition;
         Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
-        Assert.That(settings.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+        Assert.That(root.Q("lobby-chrome").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+        var backdrop = router.transform.Find("Площадка оператора/Фон ангара").GetComponent<Renderer>();
+        var hangar = backdrop.sharedMaterial;
+        Submit(root.Q<Button>("local-game"));
+        yield return AfterTransition;
+        Assert.That(root.Q<Label>(className: "local-header-title").text, Is.EqualTo("Локальная игра"));
+        Assert.That(backdrop.sharedMaterial.name, Is.EqualTo("HolyWarLocalDepotMaterial"));
+        Submit(root.Q<Button>("local-back"));
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+        Assert.That(backdrop.sharedMaterial, Is.SameAs(hangar));
         Assert.That(router.Map, Is.EqualTo("Карта Б"));
         Assert.That(Object.FindObjectsByType<MenuRouter>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+    }
+
+    [UnityTest]
+    public IEnumerator ProfileKeepsXpDetailsInModalAndPersistsRenamedPlayer()
+    {
+        const string nickKey = "holywar.profile.nickname";
+        const string xpKey = "holywar.profile.xp";
+        bool hadNick = PlayerPrefs.HasKey(nickKey), hadXp = PlayerPrefs.HasKey(xpKey);
+        string previousNick = PlayerPrefs.GetString(nickKey);
+        int previousXp = PlayerPrefs.GetInt(xpKey);
+        try
+        {
+            PlayerPrefs.DeleteKey(nickKey);
+            PlayerPrefs.SetInt(xpKey, 137);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            router = Object.FindAnyObjectByType<MenuRouter>();
+            root = router.GetComponent<UIDocument>().rootVisualElement;
+            Assert.That(root.Q<Label>("player-name").text, Is.EqualTo("Игрок"));
+            Assert.That(root.Q<Label>("player-level").text, Is.EqualTo("Ур. 2"));
+            Assert.That(root.Q("xp-fill").style.width.value.value, Is.EqualTo(37));
+            Assert.That(root.Q("profile-progress-detail"), Is.Null);
+
+            Submit(root.Q<Button>("lobby-profile"));
+            Assert.That(root.Q<Label>("profile-progress-detail").text, Does.Contain("37 / 100 XP"));
+            var field = root.Q<TextField>("edit-nickname");
+            var save = root.Q<Button>("save-nickname");
+            field.value = "   ";
+            Assert.That(save.enabledSelf, Is.False);
+            field.value = "  Полярник  ";
+            Assert.That(save.enabledSelf, Is.True);
+            Submit(save);
+            Assert.That(root.Q<Label>("player-name").text, Is.EqualTo("Полярник"));
+
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            root = Object.FindAnyObjectByType<MenuRouter>().GetComponent<UIDocument>().rootVisualElement;
+            Assert.That(root.Q<Label>("player-name").text, Is.EqualTo("Полярник"));
+        }
+        finally
+        {
+            if (hadNick) PlayerPrefs.SetString(nickKey, previousNick);
+            else PlayerPrefs.DeleteKey(nickKey);
+            if (hadXp) PlayerPrefs.SetInt(xpKey, previousXp);
+            else PlayerPrefs.DeleteKey(xpKey);
+            PlayerPrefs.Save();
+        }
     }
 
     [UnityTest]
@@ -192,7 +239,7 @@ public class MenuNavigationTests
             yield return AfterTransition;
             Submit(root.Q<Button>("back-settings"));
             yield return AfterTransition;
-            Submit(root.Q<Button>("edit-match"));
+            Submit(root.Q<Button>("local-game"));
             yield return AfterTransition;
             Submit(root.Q<Button>("launch"));
             yield return AwaitScene("GreyboxMatch");
@@ -223,20 +270,24 @@ public class MenuNavigationTests
         var fighter = model.GetComponentInChildren<MeshRenderer>();
         Vector2 center = Camera.main.WorldToScreenPoint(fighter.bounds.center);
         Vector2 offset = Vector2.right * (Screen.width * .2f);
+#if UNITY_EDITOR
+        var previousFocusBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+        bool previousBackground = Application.runInBackground;
+        Application.runInBackground = true;
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
         var mouse = InputSystem.AddDevice<Mouse>();
         var touchscreen = InputSystem.AddDevice<Touchscreen>();
         WaitForSecondsRealtime InputUpdate() => new(.08f);
         try
         {
-            float lowest = model.localPosition.y;
-            float highest = lowest;
-            for (float end = Time.realtimeSinceStartup + 1; Time.realtimeSinceStartup < end;)
-            {
-                yield return InputUpdate();
-                lowest = Mathf.Min(lowest, model.localPosition.y);
-                highest = Mathf.Max(highest, model.localPosition.y);
-            }
-            Assert.That(highest - lowest, Is.GreaterThan(.003f), "Idle animation");
+            var floor = stage.Find("Пол ангара");
+            Assert.That(floor, Is.Not.Null);
+            Assert.That(fighter.bounds.min.y, Is.EqualTo(floor.position.y).Within(.01f));
+            float standingHeight = model.position.y;
+            yield return AfterTransition;
+            Assert.That(model.position.y, Is.EqualTo(standingHeight).Within(.001f));
+
             center = Camera.main.WorldToScreenPoint(fighter.bounds.center);
             var initial = model.rotation;
             MouseAt(center, false);
@@ -268,6 +319,10 @@ public class MenuNavigationTests
         {
             InputSystem.RemoveDevice(mouse);
             InputSystem.RemoveDevice(touchscreen);
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode = previousFocusBehavior;
+            Application.runInBackground = previousBackground;
+#endif
         }
 
         void MouseAt(Vector2 point, bool pressed) =>
@@ -285,6 +340,8 @@ public class MenuNavigationTests
         int previousSkin = PlayerPrefs.GetInt(key);
         try
         {
+            Submit(root.Q<Button>("nav-loadout"));
+            yield return AfterTransition;
             Submit(root.Q<Button>("nav-operator"));
             Assert.That(router.Current, Is.EqualTo(MenuScreen.Operator));
             var uniform = root.Q<Button>("skin-multicam");
@@ -299,6 +356,9 @@ public class MenuNavigationTests
             Assert.That(HasSkin(router, "Multicam"), Is.False);
             yield return AfterTransition;
             Submit(root.Q("content").Query<Button>().Where(b => b.text == "Назад").First());
+            Assert.That(router.Current, Is.EqualTo(MenuScreen.Loadout));
+            yield return AfterTransition;
+            router.Back();
             Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
             Assert.That(HasSkin(router, "MulticamArmored"), Is.True);
             yield return SceneManager.LoadSceneAsync("MainMenu");
@@ -352,7 +412,7 @@ public class MenuNavigationTests
     [UnityTest]
     public IEnumerator PagingMapsKeepsControlsInPlaceAtWideAndCompactWidths()
     {
-        Submit(root.Q<Button>("edit-match"));
+        yield return OpenMatchSetup();
         var stage = root.Q(className: "stage");
         var next = root.Q<Button>("next-map");
         var previous = root.Q<Button>("prev-map");
@@ -394,28 +454,29 @@ public class MenuNavigationTests
     {
         router.SetSelection(null, null);
         Assert.That(root.Q<Button>("launch"), Is.Null);
-        Submit(root.Q<Button>("edit-match"));
+        yield return OpenMatchSetup();
         yield return AfterTransition;
         Assert.That(root.Q<Button>("locked-mode").enabledInHierarchy, Is.False);
         var confirm = root.Q<Button>("confirm");
         Assert.That(confirm.enabledInHierarchy, Is.False);
-        Assert.That(root.Q<Button>("launch").enabledInHierarchy, Is.False);
+        Assert.That(root.Q<Button>("launch"), Is.Null);
+        Assert.That(root.Q<RadioButtonGroup>("perspective"), Is.Null);
         Submit(root.Q<Button>("tdm"));
         Assert.That(confirm.enabledInHierarchy, Is.False);
         Submit(root.Q<Button>("greybox"));
         Assert.That(confirm.enabledInHierarchy, Is.True);
-        Assert.That(root.Q<Button>("launch").enabledInHierarchy, Is.True);
+        Assert.That(root.Q<Button>("launch"), Is.Null);
         Submit(root.Q<Button>("discard"));
-        Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.LocalGame));
         Assert.That(router.Mode, Is.Null);
         Assert.That(router.Map, Is.Null);
-        Assert.That(root.Q<Button>("launch"), Is.Null);
+        Assert.That(root.Q<Button>("launch").enabledSelf, Is.False);
         Assert.That(PlayerPrefs.HasKey(SelectionKey), Is.False);
 
         foreach (var pair in new[] { ("Контроль точек", "Greybox"), ("Командный бой", "Другая карта") })
         {
             router.SetSelection(pair.Item1, pair.Item2);
-            Assert.That(root.Q<Button>("launch"), Is.Null);
+            Assert.That(root.Q<Button>("launch").enabledSelf, Is.False);
         }
     }
 
@@ -423,13 +484,13 @@ public class MenuNavigationTests
     public IEnumerator ConfirmedSelectionReachesMatchSceneAndReturnsToLobby()
     {
         router.SetSelection(null, null);
-        Submit(root.Q<Button>("edit-match"));
+        yield return OpenMatchSetup();
         yield return AfterTransition;
         Submit(root.Q<Button>("greybox"));
         Submit(root.Q<Button>("tdm"));
         Submit(root.Q<Button>("confirm"));
         var config = MatchConfig.TeamDeathmatch;
-        Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.LocalGame));
         Assert.That(router.Mode, Is.EqualTo(config.Mode));
         Assert.That(router.Map, Is.EqualTo(config.Map));
         Assert.That(PlayerPrefs.GetString(SelectionKey), Is.EqualTo($"{config.ModeId}/{config.MapId}"));
@@ -438,10 +499,13 @@ public class MenuNavigationTests
         root = router.GetComponent<UIDocument>().rootVisualElement;
         Assert.That(router.Mode, Is.EqualTo(config.Mode));
         Assert.That(router.Map, Is.EqualTo(config.Map));
-        Submit(root.Q<Button>("edit-match"));
+        yield return OpenMatchSetup();
         Assert.That(root.Q<Button>("confirm").enabledSelf, Is.True);
         Assert.That(root.Q<Button>("tdm").ClassListContains("chosen"), Is.True);
         Assert.That(root.Q<Button>("greybox").ClassListContains("chosen"), Is.True);
+        yield return AfterTransition;
+        Submit(root.Q<Button>("confirm"));
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.LocalGame));
         yield return AfterTransition;
         Submit(root.Q<Button>("launch"));
         yield return AwaitScene("GreyboxMatch");
@@ -453,6 +517,13 @@ public class MenuNavigationTests
         router = Object.FindAnyObjectByType<MenuRouter>();
         Assert.That(router.Mode, Is.EqualTo(config.Mode));
         Assert.That(router.Map, Is.EqualTo(config.Map));
+    }
+
+    IEnumerator OpenMatchSetup()
+    {
+        Submit(root.Q<Button>("local-game"));
+        yield return AfterTransition;
+        Submit(root.Q<Button>("edit-match"));
     }
 
     static IEnumerator AwaitScene(string scene)

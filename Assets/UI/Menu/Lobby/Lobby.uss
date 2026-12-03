@@ -1,0 +1,306 @@
+.lobby-chrome { display: none; }
+.lobby .lobby-chrome {
+    display: flex;
+    flex-grow: 1;
+    min-width: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+}
+.lobby .header {
+    height: auto;
+    min-height: 68px;
+    padding: 8px 24px;
+    border-bottom-width: 0;
+}
+.lobby #breadcrumb, .match-setup #heading { display: none; }
+.lobby .scroll, .local-game .scroll { flex-basis: 0; min-height: 0; }
+.lobby .stage, .local-game .stage { max-width: none; padding: 12px 24px 24px; }
+.lobby #content { flex-grow: 1; flex-direction: row; justify-content: space-between; }
+
+.lobby-account, .lobby-tools, .lobby-wallet, .lobby-wallet-amount, .profile-level-row {
+    flex-direction: row;
+    align-items: center;
+}
+.lobby-account, .lobby-tools { flex-shrink: 0; }
+.lobby-tools { margin-left: auto; }
+Button.profile-button {
+    width: 178px;
+    height: 52px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 3px 9px 3px 3px;
+    background-color: rgba(14, 20, 23, 0.48);
+    border-color: rgba(191, 202, 188, 0.28);
+    border-left-width: 2px;
+    border-left-color: #dbb574;
+}
+Button.profile-button:hover { background-color: rgba(25, 35, 39, 0.82); }
+Button.profile-button:focus { border-color: #dbb574; }
+Button.profile-button:active { background-color: rgba(41, 51, 54, 0.88); }
+.profile-avatar {
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    background-image: url("RecruitPortrait.jpg");
+    background-size: cover;
+    background-position: center;
+}
+.profile-identity { min-width: 0; flex-grow: 1; margin-left: 8px; }
+.profile-name {
+    margin: 0 0 3px;
+    font-size: 17px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.profile-level { margin: 0 5px 0 0; color: #d8cfbd; font-size: 12px; flex-shrink: 0; }
+.profile-xp-track {
+    flex-grow: 1;
+    height: 3px;
+    background-color: rgba(230, 221, 199, 0.28);
+}
+.profile-xp-fill { height: 100%; background-color: #ebc579; }
+.lobby-wallet { margin-left: 14px; }
+.lobby-wallet-balance {
+    min-width: 75px;
+    margin-right: 9px;
+    padding: 0 5px;
+}
+.lobby-wallet-amount { height: 26px; }
+.lobby-wallet-amount .lobby-icon { width: 22px; height: 22px; }
+.lobby-wallet-name {
+    margin: 0 0 1px;
+    font-size: 10px;
+    letter-spacing: 0.7px;
+    -unity-font-style: bold;
+    color: #c6cec9;
+}
+.lobby-wallet-value { margin: 0 0 0 4px; font-size: 17px; -unity-font-style: bold; }
+.lobby-wallet-name, .lobby-wallet-value { text-shadow: 0 1px 3px #080c0e; }
+
+Button.lobby-ghost {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin: 0 3px;
+    padding: 0;
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(0, 0, 0, 0);
+}
+Button.lobby-ghost:hover { background-color: rgba(230, 218, 192, 0.12); }
+Button.lobby-ghost:focus { border-color: #dbb574; }
+Button.lobby-ghost:active { background-color: rgba(230, 218, 192, 0.23); }
+.lobby-divider { width: 1px; height: 13px; background-color: rgba(225, 219, 201, 0.48); }
+.lobby-icon { width: 25px; height: 25px; flex-shrink: 0; background-size: contain; }
+.lobby-notice-dot {
+    display: none;
+    position: absolute;
+    top: 8px;
+    right: 9px;
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: #e7bd77;
+}
+.unread .lobby-notice-dot { display: flex; }
+.supplies-icon { background-image: url("Supplies.png"); }
+.alloy-icon { background-image: url("Alloy.png"); }
+.bell-icon { background-image: url("Bell.png"); }
+.gear-icon { background-image: url("Settings.png"); }
+.store-icon { background-image: url("Store.png"); }
+.kit-icon { background-image: url("Kit.png"); }
+.link-icon { background-image: url("Link.png"); }
+.local-icon { background-image: url("MapPin.png"); }
+.hardcore-icon { background-image: url("HardcoreMark.png"); }
+.chevron-icon { background-image: url("Chevron.png"); }
+.network-wifi { background-image: url("Wifi.png"); }
+.network-cellular { background-image: url("Cellular.png"); }
+.network-none { background-image: url("NoNetwork.png"); -unity-background-image-tint-color: #e9a09a; }
+
+.lobby-device-status { flex-direction: row; align-items: center; padding-left: 11px; }
+.lobby-network-icon { width: 23px; height: 23px; margin-right: 7px; background-size: contain; }
+.lobby-battery { flex-direction: row; align-items: center; }
+.lobby-battery-outline {
+    width: 21px;
+    height: 11px;
+    padding: 1px;
+    border-width: 1px;
+    border-color: #e6e8df;
+    border-radius: 2px;
+}
+.lobby-battery-fill { height: 100%; background-color: #d7e8bc; }
+.lobby-battery-pin { width: 2px; height: 5px; background-color: #e6e8df; }
+.battery-low .lobby-battery-fill { background-color: #ed887e; }
+.battery-unavailable .lobby-battery { opacity: 0.55; }
+
+.lobby-column { width: 27%; min-width: 218px; max-width: 316px; flex-shrink: 0; }
+.lobby-features { align-self: center; max-width: 236px; margin-bottom: 32px; }
+.lobby-right { align-self: stretch; }
+.lobby-modes { flex-grow: 1; justify-content: center; }
+Button.lobby-card {
+    min-height: 63px;
+    height: 72px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 7px 10px;
+    margin: 0 0 7px;
+    border-color: rgba(182, 194, 183, 0.42);
+    background-color: #182126;
+    background-size: cover;
+    background-position: center;
+}
+Button.lobby-card:hover { border-color: #d7d4bb; -unity-background-image-tint-color: #fff9e8; }
+Button.lobby-card:focus { border-color: #ebc579; }
+Button.lobby-card:active { -unity-background-image-tint-color: #beac8c; }
+Button.card-loadout {
+    background-image: url("Loadout.jpg");
+    height: 56px;
+    min-height: 52px;
+    margin: 0;
+}
+Button.card-online { background-image: url("Online.jpg"); }
+Button.card-local {
+    background-image: url("Local.jpg");
+    border-left-width: 3px;
+    border-left-color: #e7bc76;
+}
+Button.card-hardcore { background-image: url("Hardcore.jpg"); }
+Button.lobby-card:disabled {
+    opacity: 1;
+    border-color: rgba(162, 176, 173, 0.34);
+    -unity-background-image-tint-color: #adb6bb;
+}
+.lobby-card .lobby-icon { width: 22px; height: 22px; }
+.lobby-card .chevron-icon { width: 15px; height: 15px; margin-left: 4px; }
+.lobby-card-copy { flex-grow: 1; margin-left: 8px; min-width: 0; }
+.lobby-card-title {
+    color: #faf5eb;
+    margin: 0;
+    font-size: 18px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    text-shadow: 0 1px 4px #070a0b;
+}
+.lobby-card-note {
+    margin: 2px 0 0;
+    color: #d9d7c9;
+    font-size: 13px;
+    text-shadow: 0 1px 3px #070a0b;
+}
+.card-local .lobby-card-note { color: #f1d6a0; }
+
+.lobby-features > Button.lobby-card {
+    height: 58px;
+    min-height: 52px;
+    background-color: rgba(17, 24, 28, 0.89);
+}
+.lobby-features > Button.lobby-card:hover { background-color: #263235; }
+.lobby-features > Button.lobby-card:active { background-color: #303e41; }
+.lobby-features > Button.lobby-card:disabled { background-color: rgba(17, 24, 28, 0.82); }
+.lobby-features .lobby-card-title { font-size: 16px; }
+.lobby-features .lobby-card-note { font-size: 12px; }
+#nav-store { border-left-width: 2px; border-left-color: #dbb574; }
+#nav-store .store-icon { -unity-background-image-tint-color: #ebc579; }
+.events-icon { background-image: url("Events.png"); }
+.tasks-icon { background-image: url("Tasks.png"); }
+.pass-icon { background-image: url("Pass.png"); }
+
+.local-game { background-color: rgba(0, 0, 0, 0); }
+.local-game .header { height: 68px; border-bottom-width: 0; padding: 0 24px; }
+.local-game #breadcrumb, .local-game #heading { display: none; }
+.local-header { display: none; }
+.local-game .local-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+}
+Button.local-back {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 12px 0 9px;
+    border-radius: 4px;
+    background-color: rgba(16, 23, 27, 0.60);
+    border-color: rgba(215, 202, 174, 0.42);
+}
+Button.local-back:hover { background-color: rgba(42, 54, 58, 0.88); }
+Button.local-back:focus { border-color: #e7bc76; }
+Button.local-back:active { background-color: #3c4544; }
+.local-back-arrow {
+    width: 22px;
+    height: 22px;
+    margin-right: 7px;
+    background-image: url("Back.png");
+    background-size: contain;
+}
+.local-back-label { margin: 0; font-size: 15px; color: var(--paper); }
+.local-header-divider {
+    width: 1px;
+    height: 23px;
+    flex-shrink: 0;
+    margin: 0 14px;
+    background-color: rgba(225, 219, 201, 0.44);
+}
+.local-header-title {
+    margin: 0;
+    font-size: 22px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 4px #080c0e;
+}
+.local-game #content { flex-grow: 1; justify-content: flex-end; align-items: flex-end; }
+.launch-dock { width: 32%; min-width: 245px; max-width: 380px; }
+Button.launch-card {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 0;
+    border-left-width: 4px;
+    border-left-color: var(--unit);
+    margin: 0 2px 4px;
+}
+.launch-arrow { align-self: center; width: 24px; font-size: 26px; -unity-text-align: middle-center; }
+.launch-art { width: 19%; min-height: 96px; height: auto; }
+.launch-info { flex-grow: 1; min-width: 0; padding: 10px 16px; justify-content: center; }
+.launch-title { color: var(--paper); font-size: 18px; white-space: normal; -unity-font-style: bold; }
+.launch-dock > #launch { margin-bottom: 10px; -unity-text-align: middle-center; }
+
+.compact.lobby .header, .compact.local-game .header { padding: 6px 12px; }
+.compact .local-header-title { font-size: 19px; }
+.compact.lobby .stage, .compact.local-game .stage { padding: 8px 12px 18px; }
+.compact .lobby-wallet { margin-left: 7px; }
+.compact .lobby-wallet-balance { min-width: 63px; margin-right: 3px; padding: 0 4px; }
+.lobby-narrow .lobby-chrome { justify-content: flex-start; }
+.lobby-narrow .lobby-account { width: 100%; justify-content: space-between; }
+.lobby-narrow .lobby-tools { margin-top: 3px; }
+.lobby-narrow .profile-button { width: 147px; }
+.lobby-narrow .lobby-wallet { margin-left: 5px; }
+.lobby-narrow .lobby-wallet-balance { min-width: 0; padding: 0 3px; }
+.lobby-narrow .lobby-wallet-value { font-size: 14px; }
+.lobby-narrow .lobby-wallet-name { display: none; }
+.lobby-narrow.lobby #content { flex-direction: column; justify-content: flex-end; }
+.lobby-narrow .lobby-column { align-self: stretch; width: auto; min-width: 0; max-width: none; }
+.lobby-narrow .lobby-features { margin-top: 150px; margin-bottom: 0; }
+.lobby-narrow .launch-dock { width: 100%; max-width: none; min-width: 0; margin-top: 150px; }
+
+.profile-nickname { flex-direction: column; margin: 0 2px 5px; }
+.profile-nickname > .unity-base-field__input {
+    min-height: 42px;
+    background-color: #182126;
+    color: #faf5eb;
+    border-color: rgba(182, 194, 183, 0.52);
+    padding-left: 8px;
+}
+.profile-nickname > .unity-base-field__input:focus { border-color: #ebc579; }

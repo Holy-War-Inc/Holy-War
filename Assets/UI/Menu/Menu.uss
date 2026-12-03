@@ -17,20 +17,13 @@
 .brand { font-size: 22px; -unity-font-style: bold; letter-spacing: 1px; color: var(--paper); }
 .breadcrumb { color: var(--sand); flex-grow: 1; -unity-text-align: middle-right; }
 Button.header-action { display: none; flex-shrink: 0; margin: 0; -unity-text-align: middle-center; font-size: 15px; }
-.lobby Button.header-settings, .settings Button.header-back { display: flex; }
+.settings Button.header-back { display: flex; }
 .match-setup .breadcrumb, .settings .breadcrumb {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     -unity-text-align: middle-left;
 }
-Button.header-settings { min-width: 138px; padding-left: 36px; border-bottom-width: 2px; }
-.settings-icon { position: absolute; left: 12px; top: 15px; width: 16px; height: 16px; justify-content: space-around; }
-.settings-icon-track { height: 2px; background-color: var(--sand); }
-.settings-icon-mark { position: absolute; width: 3px; height: 6px; background-color: var(--signal); }
-.settings-icon-mark-top { top: 1px; left: 4px; }
-.settings-icon-mark-bottom { bottom: 1px; right: 4px; }
-.header-settings:active .settings-icon-track, .header-settings:active .settings-icon-mark { background-color: var(--ink); }
 .compact .header { padding-left: 12px; padding-right: 12px; }
 .scroll { flex-grow: 1; }
 .stage { align-self: center; width: 100%; max-width: 1250px; flex-direction: row; padding: 16px; }
@@ -167,24 +160,8 @@ Button.primary:disabled { background-color: var(--steel); color: var(--sand); bo
 .match-hidden { display: none; }
 
 .lobby, .operator { background-color: rgba(0,0,0,0); }
-.lobby .header, .operator .header { background-color: rgba(25,27,25,0.88); }
+.operator .header { background-color: rgba(25,27,25,0.88); }
 .operator .stage { min-height: 360px; }
-.lobby #content { flex-direction: row-reverse; justify-content: space-between; flex-grow: 1; align-items: flex-end; }
-.lobby-nav { align-self: flex-start; width: 20%; min-width: 174px; max-width: 208px; }
-.lobby-nav > Button {
-    height: 54px; flex-direction: row; align-items: center;
-    margin: 0 0 5px; padding: 0 10px; border-radius: 6px;
-    background-color: var(--surface); border-color: var(--steel);
-}
-.lobby-nav > Button:hover { background-color: var(--steel); }
-.lobby-nav > Button:focus { border-color: var(--signal); }
-.lobby-nav > Button:active { background-color: #494436; border-color: var(--signal); }
-.lobby-nav > Button:disabled { opacity: 0.62; }
-.lobby-nav .nav-icon { color: var(--sand); }
-Button.lobby-match-entry {
-    width: 26%; min-width: 210px; max-width: 308px; min-height: 60px; margin: 0;
-    border-radius: 6px; -unity-text-align: middle-center; font-size: 21px;
-}
 .skin-picker { width: 25%; min-width: 168px; background-color: rgba(25,27,25,0.88); padding: 8px; }
 .operator .desk { flex-grow: 1; }
 .compact.operator .desk, .compact.operator #content { flex-grow: 1; }
@@ -196,10 +173,6 @@ Button.lobby-match-entry {
 .reserved-copy { flex-direction: row; overflow: hidden; }
 .reserved-copy > Label { width: 100%; flex-shrink: 0; margin-left: 0; margin-right: 0; }
 .reserved-copy-reference { visibility: hidden; }
-.compact.lobby #content { flex-direction: column-reverse; align-items: stretch; }
-.compact.lobby .lobby-nav { width: 100%; max-width: 100%; flex-direction: row; flex-wrap: wrap; }
-.compact.lobby .lobby-nav > Button { flex-grow: 1; margin: 2px; }
-.compact.lobby Button.lobby-match-entry { width: 100%; max-width: 100%; margin-top: 128px; }
 /* Each named action has a separate anchor for a future HUD layout editor. */
 .controls-host, .fighter-controls { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .fighter-controls { align-items: center; justify-content: center; }
@@ -245,73 +218,8 @@ Button.lean-left, Button.lean-right { width: 76px; font-size: 14px; }
 #perspective RadioButton:checked .unity-radio-button__text { color: var(--signal); }
 #perspective RadioButton:focus { border-color: var(--signal); }
 
-#lobby-profile, #lobby-footer { display: none; }
-.lobby #lobby-profile, .lobby #lobby-footer { display: flex; flex-direction: row; align-items: center; }
-.lobby .header { height: auto; min-height: 64px; padding: 0 12px; }
-.compact.lobby .header { flex-wrap: wrap; }
-.lobby .scroll { flex-basis: 0; min-height: 0; }
-.lobby #breadcrumb, .lobby #heading, .match-setup #heading { display: none; }
-.lobby #lobby-profile { flex-grow: 1; flex-basis: 0; min-width: 0; justify-content: flex-start; flex-wrap: wrap; }
-.compact.lobby #lobby-profile { flex-basis: 100%; justify-content: flex-start; }
-#lobby-profile > * { margin-left: 6px; }
-#lobby-profile > Button {
-    -unity-text-align: middle-center;
-    border-radius: 6px;
-    background-color: var(--surface);
-    border-color: var(--steel);
-}
-#lobby-profile > Button.unread { color: var(--signal); border-color: #716137; }
-#lobby-profile > Button:hover { background-color: var(--steel); border-color: #777460; }
-#lobby-profile > Button:focus { border-color: var(--signal); }
-#lobby-profile > Button:active {
-    background-color: var(--sand);
-    border-color: var(--signal);
-    color: var(--ink);
-}
-#lobby-profile > Button:disabled {
-    background-color: var(--ink);
-    border-color: var(--steel);
-    color: var(--sand);
-    opacity: 0.62;
-}
-#lobby-profile #avatar { width: 42px; height: 44px; background-image: url("Soldat.jpg"); background-size: cover; background-position: center; }
-#lobby-profile #identity { min-width: 115px; }
-#lobby-profile #player-name, #lobby-profile #connection, #lobby-profile #currencies { font-size: 15px; }
-#lobby-profile #player-name { -unity-font-style: bold; color: var(--paper); }
-#lobby-profile #connection { margin-right: auto; color: rgb(164, 199, 157); }
-#lobby-profile #currencies { color: var(--sand); }
-.lobby #lobby-footer {
-    min-height: 70px; flex-shrink: 0; padding: 6px 12px; background-color: var(--ink);
-}
-#lobby-footer > Button {
-    height: 56px; flex-grow: 1; flex-basis: 0; min-width: 0;
-    flex-direction: row; align-items: center; justify-content: center;
-    border-radius: 6px; margin: 0 3px; padding: 0 6px;
-    background-color: var(--surface); border-color: var(--steel);
-}
-#lobby-footer > Button:hover { background-color: var(--steel); }
-#lobby-footer > Button:focus { border-color: var(--signal); }
-#lobby-footer > Button:active { background-color: #494436; border-color: var(--signal); }
-#lobby-footer > Button:disabled { opacity: 0.62; }
-#lobby-footer > Button.nav-current:disabled {
-    opacity: 1; color: var(--signal); background-color: #413b26; border-color: var(--signal);
-}
-.nav-icon { width: 20px; height: 20px; flex-shrink: 0; margin-right: 7px; }
-.nav-caption { font-size: 15px; margin: 0; white-space: nowrap; }
-.nav-soon {
-    position: absolute; bottom: 1px; right: 6px;
-    margin: 0; font-size: 10px; color: var(--sand);
-}
-.compact #lobby-footer > Button { flex-direction: column; height: 62px; padding-bottom: 5px; }
-.compact #lobby-footer .nav-icon { margin-right: 0; margin-bottom: 2px; }
-.compact #lobby-footer .nav-caption { font-size: 11px; }
-.compact #lobby-footer .nav-soon { right: 0; left: 0; -unity-text-align: middle-center; }
 .match-setup .stage { max-width: 1020px; }
 .match-setup .map-art { height: 110px; }
-#match-options { margin-right: auto; width: 290px; max-width: 100%; }
 .setup-actions { flex-wrap: wrap; align-items: center; }
 
 .match-setup #breadcrumb { font-size: 22px; -unity-font-style: bold; color: var(--paper); }
-#lobby-profile .unity-progress-bar__background { background-color: var(--surface); border-color: var(--steel); }
-#lobby-profile .unity-progress-bar__progress { background-color: var(--signal); }
-#lobby-profile .unity-progress-bar__title { font-size: 13px; }
