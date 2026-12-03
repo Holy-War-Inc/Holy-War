@@ -5,54 +5,78 @@ namespace HolyWar.UI
 {
     internal sealed class MatchSetupView
     {
+        const string YardDescription = "Литейный двор. Четыре цеха вокруг погрузочной площади.";
+        const string RangeDescription = "Стрельбище у ручья. Свободная тренировка.";
         readonly VisualElement view;
         readonly Button mode, map, confirm;
         readonly Label modeState, mapState;
         bool chooseMode, chooseMap;
-        MatchConfig config;
+        int mapIndex;
+        MatchConfig Config => MatchConfig.Supported[mapIndex];
 
         public MatchSetupView(VisualElement view, Action<string, string> apply, Action back)
         {
             this.view = view;
-            config = MatchConfig.TeamDeathmatch;
             mode = view.Q<Button>("tdm");
             map = view.Q<Button>("greybox");
             confirm = view.Q<Button>("confirm");
             modeState = view.Q<Label>("mode-state");
             mapState = view.Q<Label>("map-state");
-            view.Q<Button>("prev-map").clicked += CycleMap;
-            view.Q<Button>("next-map").clicked += CycleMap;
+            ReserveTextHeight(view.Q<Label>("mode-rules"), MatchConfig.TeamDeathmatch.Rules, MatchConfig.Practice.Rules);
+            ReserveTextHeight(view.Q<Label>("map-detail"), YardDescription, RangeDescription);
+            view.Q<Button>("prev-map").clicked += () => CycleMap(-1);
+            view.Q<Button>("next-map").clicked += () => CycleMap(1);
             view.Q<Button>("locked-mode").SetEnabled(false);
             mode.clicked += () => { chooseMode = true; Refresh(); };
             map.clicked += () => { chooseMap = true; Refresh(); };
-            confirm.clicked += () => { if (chooseMode && chooseMap) apply(config.Mode, config.Map); };
+            confirm.clicked += () => { if (chooseMode && chooseMap) apply(Config.Mode, Config.Map); };
             view.Q<Button>("discard").clicked += back;
+        }
+
+        static void ReserveTextHeight(Label label, string first, string second)
+        {
+            var parent = label.parent;
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList("reserved-copy");
+            parent.Insert(parent.IndexOf(label), row);
+            row.Add(label);
+
+            foreach (string text in new[] { first, second })
+            {
+                var reference = new Label(text) { pickingMode = PickingMode.Ignore };
+                foreach (string className in label.GetClasses()) reference.AddToClassList(className);
+                reference.AddToClassList("reserved-copy-reference");
+                row.Add(reference);
+            }
         }
 
         public void Show(VisualElement host, string previousMode, string previousMap)
         {
-            config = MatchConfig.Resolve(previousMode, previousMap) ?? MatchConfig.TeamDeathmatch;
+            var config = MatchConfig.Resolve(previousMode, previousMap) ?? MatchConfig.TeamDeathmatch;
+            mapIndex = MatchConfig.Supported.IndexOf(config);
             chooseMode = previousMode == config.Mode;
             chooseMap = previousMap == config.Map;
             host.Add(view);
             Refresh();
         }
 
-        void CycleMap()
+        void CycleMap(int direction)
         {
-            config = config.IsPractice ? MatchConfig.TeamDeathmatch : MatchConfig.Practice;
+            int mapCount = MatchConfig.Supported.Count;
+            mapIndex = (mapIndex + direction + mapCount) % mapCount;
             chooseMode = chooseMap = true;
             Refresh();
         }
 
         void Refresh()
         {
+            var config = Config;
             view.Q<Label>("mode-name").text = config.Mode;
             view.Q<Label>("mode-rules").text = config.Rules;
             view.Q<Label>("map-name").text = config.Map;
-            view.Q<Label>("map-detail").text = config.IsPractice ? "Стрельбище у ручья. Свободная тренировка." : "Литейный двор. Четыре цеха вокруг погрузочной площади.";
-            view.Q<Label>("page").text = config.IsPractice ? "02 / 02" : "01 / 02";
-            view.Q(className: "map-art").style.display = config.IsPractice ? DisplayStyle.None : DisplayStyle.Flex;
+            view.Q<Label>("map-detail").text = config.IsPractice ? RangeDescription : YardDescription;
+            view.Q<Label>("page").text = $"{mapIndex + 1}/{MatchConfig.Supported.Count}";
+            view.Q(className: "map-art").EnableInClassList("practice-art", config.IsPractice);
             mode.EnableInClassList("chosen", chooseMode);
             map.EnableInClassList("chosen", chooseMap);
             modeState.text = config.Format + (chooseMode ? "   /   Выбрано" : "   /   Выбрать");

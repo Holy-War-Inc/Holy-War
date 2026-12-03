@@ -13,7 +13,10 @@ namespace HolyWar.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class MenuRouter : MonoBehaviour
     {
+        const string SkinKey = "holywar.operator.armoredMulticam";
         static readonly string[] Titles = { "Лобби", "Снаряжение", "Оператор", "Настройки", "Задания", "Результат", "Параметры матча" };
+        [SerializeField] GameObject multicam;
+        [SerializeField] GameObject armoredMulticam;
         readonly Stack<MenuScreen> history = new();
         readonly Dictionary<MenuScreen, Action<VisualElement>> panels = new();
         VisualElement root, safe, content, overlay;
@@ -23,6 +26,9 @@ namespace HolyWar.UI
         VisualElement setupElement;
         bool launching;
         GameObject lobbyStage;
+        GameObject lobbySkin;
+        LobbyStage.DragRotation skinRotation;
+        bool armored;
         Focusable returnFocus;
         InputAction escape;
         double nextInput;
@@ -52,6 +58,10 @@ namespace HolyWar.UI
                 Map = config.Map;
             }
             lobbyStage = LobbyStage.Create(transform);
+            skinRotation = new LobbyStage.DragRotation(Camera.main, root);
+            safe.AddManipulator(skinRotation);
+            armored = PlayerPrefs.GetInt(SkinKey) == 1;
+            UpdateLobbySkin();
             close = root.Q<Button>("close");
             close.clicked += CloseModal;
             overlay.style.display = DisplayStyle.None;
@@ -65,6 +75,7 @@ namespace HolyWar.UI
 
         void OnDisable()
         {
+            safe.RemoveManipulator(skinRotation);
             Destroy(lobbyStage);
             escape.Dispose();
             close.clicked -= CloseModal;
@@ -83,13 +94,7 @@ namespace HolyWar.UI
 
         void HandleEscape(InputAction.CallbackContext context) => Back();
 
-        void Update()
-        {
-            ApplyInsets();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (Keyboard.current?.f10Key.wasPressedThisFrame == true) ToggleDeveloperMenu();
-#endif
-        }
+        void Update() => ApplyInsets();
 
         Rect lastArea;
         Vector2 lastSize;
@@ -105,7 +110,7 @@ namespace HolyWar.UI
             var area = Screen.safeArea;
             var size = root.layout.size;
             if (size == lastSize && area == lastArea || Screen.width <= 0 || Screen.height <= 0) return;
-            if (Current == MenuScreen.Lobby)
+            if (Current == MenuScreen.Lobby || Current == MenuScreen.Operator)
                 root.Q(className: "stage").style.minHeight = Mathf.Max(300, area.height * size.y / Screen.height - 54);
             else root.Q(className: "stage").style.minHeight = StyleKeyword.Null;
             lastSize = size;
@@ -150,6 +155,7 @@ namespace HolyWar.UI
             root.Q<Label>("modal-title").text = title;
             returnFocus = root.focusController?.focusedElement;
             HasModal = true;
+            skinRotation.Cancel();
             safe.SetEnabled(false);
             overlay.style.display = DisplayStyle.Flex;
             close.Focus();
@@ -215,19 +221,70 @@ namespace HolyWar.UI
 
         void Draw()
         {
+            skinRotation.Cancel();
             bool lobby = Current == MenuScreen.Lobby;
+            bool showStage = lobby || Current == MenuScreen.Operator;
             root.EnableInClassList("lobby", lobby);
-            lobbyStage.SetActive(lobby);
+            root.EnableInClassList("operator", Current == MenuScreen.Operator);
+            lobbyStage.SetActive(showStage);
             lastSize = Vector2.zero;
             content.Clear();
             scroll.scrollOffset = Vector2.zero;
             root.Q<Label>("heading").text = Titles[(int)Current];
             root.Q<Label>("breadcrumb").text = Current == MenuScreen.Lobby ? "Меню" : "Меню  /  " + Titles[(int)Current];
-            root.Q(className: "portrait").style.display = Current == MenuScreen.Operator ? DisplayStyle.Flex : DisplayStyle.None;
             if (panels.TryGetValue(Current, out var render)) render(content);
             else DrawDefaultPanel();
-            if (Current != MenuScreen.Lobby && Current != MenuScreen.MatchSetup) ActionButton(content, "Назад", Back);
+            if (Current != MenuScreen.Lobby && Current != MenuScreen.MatchSetup && Current != MenuScreen.Operator)
+                ActionButton(content, "Назад", Back);
             if (!HasModal) content.Q<Button>()?.Focus();
+        }
+
+        void UpdateLobbySkin()
+        {
+            Quaternion? rotation = null;
+            if (lobbySkin)
+            {
+                rotation = lobbySkin.transform.localRotation;
+                lobbySkin.SetActive(false);
+                lobbySkin.transform.SetParent(null, false);
+                Destroy(lobbySkin);
+            }
+            var model = armored ? armoredMulticam : multicam;
+            lobbySkin = model ? LobbyStage.ShowSkin(lobbyStage.transform, model) : null;
+            if (lobbySkin && rotation.HasValue) lobbySkin.transform.localRotation = rotation.Value;
+            skinRotation.SetFighter(lobbySkin);
+        }
+
+        void DrawSkinPicker()
+        {
+            var picker = new VisualElement();
+            picker.AddToClassList("skin-picker");
+            content.Add(picker);
+            Detail(picker, "Выбор скина");
+            var uniform = new Button { name = "skin-multicam", text = "Multicam · форма" };
+            var armor = new Button { name = "skin-multicam-armored", text = "Multicam · броня" };
+            uniform.clicked += () => Select(false);
+            armor.clicked += () => Select(true);
+            picker.Add(uniform);
+            picker.Add(armor);
+            ActionButton(picker, "Назад", Back);
+            ShowSelection();
+
+            void ShowSelection()
+            {
+                uniform.EnableInClassList("chosen", !armored);
+                armor.EnableInClassList("chosen", armored);
+            }
+
+            void Select(bool withArmor)
+            {
+                if (withArmor == armored) return;
+                armored = withArmor;
+                PlayerPrefs.SetInt(SkinKey, armored ? 1 : 0);
+                PlayerPrefs.Save();
+                UpdateLobbySkin();
+                ShowSelection();
+            }
         }
 
         void ConfirmSelection(string mode, string map)
@@ -246,32 +303,37 @@ namespace HolyWar.UI
         void DrawLaunchCard()
         {
             var config = MatchConfig.Resolve(Mode, Map);
-            var card = new VisualElement();
+            var card = new Button(() => Open(MenuScreen.MatchSetup))
+            {
+                name = "edit-match",
+                tooltip = "Выбрать режим и карту"
+            };
             card.AddToClassList("launch-card");
             var dock = new VisualElement();
             dock.AddToClassList("launch-dock");
             content.Add(dock);
             dock.Add(card);
-            var art = new VisualElement();
+            var art = new VisualElement { pickingMode = PickingMode.Ignore };
             art.AddToClassList("map-art");
             art.AddToClassList("launch-art");
             if (config?.IsPractice != true) card.Add(art);
-            var info = new VisualElement();
+            var info = new VisualElement { pickingMode = PickingMode.Ignore };
             info.AddToClassList("launch-info");
             card.Add(info);
-            var title = new Label((Mode ?? "Режим не выбран") + "   /   " + (Map ?? "Карта не выбрана"));
+            var title = new Label($"{Mode ?? "Режим не выбран"}\n{Map ?? "Карта не выбрана"}");
             title.name = "launch-title";
+            title.pickingMode = PickingMode.Ignore;
             title.AddToClassList("launch-title");
             info.Add(title);
             var detail = new Label(config == null ? "Для запуска выберите режим и карту." :
                 config.IsPractice ? "Стрельбище  ·  Свободная практика" : $"{config.Format}  ·  {config.TimeLimitMinutes} мин");
+            detail.pickingMode = PickingMode.Ignore;
             detail.AddToClassList("card-copy");
             info.Add(detail);
-            var actions = new VisualElement();
-            actions.AddToClassList("launch-actions");
-            dock.Add(actions);
-            ActionButton(actions, "Выбор карты", () => Open(MenuScreen.MatchSetup)).name = "edit-match";
-            var launch = ActionButton(actions, "Играть", StartMatch);
+            var arrow = new Label("›") { pickingMode = PickingMode.Ignore };
+            arrow.AddToClassList("launch-arrow");
+            card.Add(arrow);
+            var launch = ActionButton(dock, "Играть", StartMatch);
             launch.name = "launch";
             launch.AddToClassList("primary");
             launch.SetEnabled(config != null);
@@ -281,7 +343,7 @@ namespace HolyWar.UI
                 value = MatchConfig.ThirdPerson ? 1 : 0
             };
             perspective.RegisterValueChangedCallback(evt => MatchConfig.SelectThirdPerson(evt.newValue == 1));
-            dock.Add(perspective);
+            dock.Insert(0, perspective);
         }
 
         void StartMatch()
@@ -299,30 +361,11 @@ namespace HolyWar.UI
                 return;
             }
             launching = true;
+            skinRotation.Cancel();
             MatchConfig.Active = config;
             RenderState(content, ContentState.Loading, config.Mode + "   /   " + config.Map);
             SceneManager.LoadSceneAsync(config.ScenePath);
         }
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        void ToggleDeveloperMenu()
-        {
-            if (Current != MenuScreen.Lobby || launching) return;
-            if (HasModal && choices.Q<Button>("dev-launch") != null) CloseModal();
-            else ShowModal("Меню разработчика", box =>
-            {
-                Detail(box, "Открывает командный бой на Greybox сразу, с настройками по умолчанию.");
-                ActionButton(box, "Запустить Greybox", StartDeveloperMatch).name = "dev-launch";
-            });
-        }
-
-        void StartDeveloperMatch()
-        {
-            if (launching || !HasModal || !AcceptInput()) return;
-            HideModal();
-            LoadMatch(MatchConfig.TeamDeathmatch);
-        }
-#endif
 
         void DrawDefaultPanel()
         {
@@ -336,9 +379,6 @@ namespace HolyWar.UI
                     ActionButton(group, Titles[(int)screen], () => Open(screen));
                 ActionButton(group, "Настройки", () => ShowModal("Настройки", box =>
                     Detail(box, "Здесь будут общие настройки игры.")));
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                ActionButton(group, "Меню разработчика", ToggleDeveloperMenu).name = "dev-menu";
-#endif
                 return;
             }
             if (Current == MenuScreen.MatchSetup)
@@ -346,14 +386,18 @@ namespace HolyWar.UI
                 matchSetup.Show(content, Mode, Map);
                 return;
             }
+            if (Current == MenuScreen.Operator)
+            {
+                DrawSkinPicker();
+                return;
+            }
             string message = Current switch {
-                MenuScreen.Operator => "Боец · базовая экипировка",
                 MenuScreen.Loadout => "Комплект снаряжения ещё не назначен.",
                 MenuScreen.Tasks => "Доступных заданий пока нет.",
                 MenuScreen.Result => "Здесь появится результат завершённого матча.",
                 _ => "Параметры пока недоступны."
             };
-            RenderState(content, Current == MenuScreen.Operator ? ContentState.Ready : ContentState.Empty, message);
+            RenderState(content, ContentState.Empty, message);
         }
     }
 }

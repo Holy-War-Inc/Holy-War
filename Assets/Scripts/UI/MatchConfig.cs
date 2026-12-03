@@ -1,4 +1,6 @@
 using System;
+using System.Collections.ObjectModel;
+using System.Linq;
 using UnityEngine;
 
 namespace HolyWar.UI
@@ -9,7 +11,8 @@ namespace HolyWar.UI
         const string SelectionKey = "holywar.match.selection";
         public static readonly MatchConfig TeamDeathmatch = new(false);
         public static readonly MatchConfig Practice = new(true);
-        static readonly MatchConfig[] Supported = { TeamDeathmatch, Practice };
+        internal static readonly ReadOnlyCollection<MatchConfig> Supported =
+            Array.AsReadOnly(new[] { TeamDeathmatch, Practice });
         public bool IsPractice { get; }
 
         public string ModeId => IsPractice ? "practice" : "team-deathmatch";
@@ -36,12 +39,12 @@ namespace HolyWar.UI
         }
 
         public static MatchConfig Resolve(string mode, string map) =>
-            Array.Find(Supported, config => config.Mode == mode && config.Map == map);
+            Supported.FirstOrDefault(config => config.Mode == mode && config.Map == map);
 
         internal static MatchConfig LoadSelection()
         {
             string selection = PlayerPrefs.GetString(SelectionKey);
-            return Array.Find(Supported, config => config.SelectionId == selection) ?? TeamDeathmatch;
+            return Supported.FirstOrDefault(config => config.SelectionId == selection) ?? TeamDeathmatch;
         }
 
         internal void SaveSelection()

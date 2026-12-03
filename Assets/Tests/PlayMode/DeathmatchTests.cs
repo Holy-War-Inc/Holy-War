@@ -87,17 +87,14 @@ public class DeathmatchTests
     }
 
     [UnityTest]
-    public IEnumerator DeveloperMenuLaunchesMatchAndExercisesRespawnAndResults()
+    public IEnumerator InMatchDeveloperMenuExercisesRespawnAndResults()
     {
         yield return SceneManager.LoadSceneAsync("MainMenu");
         var router = Object.FindAnyObjectByType<MenuRouter>();
-        router.SetSelection(null, null);
+        router.SetSelection(MatchConfig.TeamDeathmatch.Mode, MatchConfig.TeamDeathmatch.Map);
         var root = router.GetComponent<UIDocument>().rootVisualElement;
-        Assert.That(root.Q<Button>("launch").enabledSelf, Is.False);
-        Submit(root.Q<Button>("dev-menu"));
-        Assert.That(router.HasModal, Is.True);
-        yield return new WaitForSecondsRealtime(.2f);
-        Submit(root.Q<Button>("dev-launch"));
+        Assert.That(root.Q<Button>("dev-menu"), Is.Null);
+        Submit(root.Q<Button>("launch"));
         yield return WaitFor(() => SceneManager.GetActiveScene().name == "GreyboxMatch");
 
         root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;

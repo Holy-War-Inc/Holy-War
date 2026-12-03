@@ -2,9 +2,12 @@ using System.Collections;
 using HolyWar.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 public class MenuNavigationTests
 {
@@ -113,6 +116,100 @@ public class MenuNavigationTests
     }
 
     [UnityTest]
+    public IEnumerator FighterTurnsWithMouseAndTouchDrags()
+    {
+        yield return AfterTransition;
+        var stage = router.transform.Find("Площадка оператора");
+        var model = stage.Find("Multicam(Clone)") ?? stage.Find("MulticamArmored(Clone)");
+        var fighter = model.GetComponentInChildren<MeshRenderer>();
+        Vector2 center = Camera.main.WorldToScreenPoint(fighter.bounds.center);
+        Vector2 offset = Vector2.right * (Screen.width * .2f);
+        var mouse = InputSystem.AddDevice<Mouse>();
+        var touchscreen = InputSystem.AddDevice<Touchscreen>();
+        WaitForSecondsRealtime InputUpdate() => new(.08f);
+        try
+        {
+            var initial = model.rotation;
+            MouseAt(center, false);
+            yield return InputUpdate();
+            MouseAt(center, true);
+            yield return InputUpdate();
+            MouseAt(center + offset, true);
+            yield return InputUpdate();
+            Assert.That(Quaternion.Angle(initial, model.rotation), Is.GreaterThan(30f), "Mouse drag");
+            MouseAt(center + offset, false);
+            yield return InputUpdate();
+            var afterMouse = model.rotation;
+            MouseAt(center, false);
+            yield return InputUpdate();
+            Assert.That(Quaternion.Angle(afterMouse, model.rotation), Is.LessThan(.1f), "Mouse button released");
+
+            router.Open(MenuScreen.Operator);
+            yield return AfterTransition;
+            Assert.That(router.Current, Is.EqualTo(MenuScreen.Operator));
+            TouchAt(center, UnityEngine.InputSystem.TouchPhase.Began);
+            yield return InputUpdate();
+            TouchAt(center - offset, UnityEngine.InputSystem.TouchPhase.Moved);
+            yield return InputUpdate();
+            Assert.That(Quaternion.Angle(afterMouse, model.rotation), Is.GreaterThan(30f), "Touch drag");
+            TouchAt(center - offset, UnityEngine.InputSystem.TouchPhase.Ended);
+            yield return InputUpdate();
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(mouse);
+            InputSystem.RemoveDevice(touchscreen);
+        }
+
+        void MouseAt(Vector2 point, bool pressed) =>
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = point }.WithButton(MouseButton.Left, pressed));
+
+        void TouchAt(Vector2 point, UnityEngine.InputSystem.TouchPhase phase) =>
+            InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, position = point, phase = phase });
+    }
+
+    [UnityTest]
+    public IEnumerator OperatorSkinUpdatesLobbyAndSurvivesSceneReload()
+    {
+        const string key = "holywar.operator.armoredMulticam";
+        bool hadSkin = PlayerPrefs.HasKey(key);
+        int previousSkin = PlayerPrefs.GetInt(key);
+        try
+        {
+            Submit(root.Q("content").Query<Button>().Where(b => b.text == "Оператор").First());
+            Assert.That(router.Current, Is.EqualTo(MenuScreen.Operator));
+            var uniform = root.Q<Button>("skin-multicam");
+            var armor = root.Q<Button>("skin-multicam-armored");
+            Submit(uniform);
+            Assert.That(uniform.ClassListContains("chosen"), Is.True);
+            Assert.That(HasSkin(router, "Multicam"), Is.True);
+            Submit(armor);
+            Assert.That(armor.ClassListContains("chosen"), Is.True);
+            Assert.That(uniform.ClassListContains("chosen"), Is.False);
+            Assert.That(HasSkin(router, "MulticamArmored"), Is.True);
+            Assert.That(HasSkin(router, "Multicam"), Is.False);
+            yield return AfterTransition;
+            Submit(root.Q("content").Query<Button>().Where(b => b.text == "Назад").First());
+            Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+            Assert.That(HasSkin(router, "MulticamArmored"), Is.True);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            Assert.That(HasSkin(Object.FindAnyObjectByType<MenuRouter>(), "MulticamArmored"), Is.True);
+        }
+        finally
+        {
+            if (hadSkin) PlayerPrefs.SetInt(key, previousSkin);
+            else PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.Save();
+        }
+    }
+
+    static bool HasSkin(MenuRouter menu, string model)
+    {
+        var skin = menu.transform.Find("Площадка оператора/" + model + "(Clone)");
+        return skin && skin.gameObject.activeInHierarchy && skin.GetComponentInChildren<MeshRenderer>();
+    }
+
+    [UnityTest]
     public IEnumerator ModalOwnsInputAndCancelUnwindsHistory()
     {
         router.Open(MenuScreen.Loadout);
@@ -141,6 +238,37 @@ public class MenuNavigationTests
         yield return AfterTransition;
         router.Back();
         Assert.That(router.Current, Is.EqualTo(MenuScreen.Loadout));
+    }
+
+    [UnityTest]
+    public IEnumerator PagingMapsKeepsControlsInPlaceAtWideAndCompactWidths()
+    {
+        Submit(root.Q<Button>("edit-match"));
+        var stage = root.Q(className: "stage");
+        var next = root.Q<Button>("next-map");
+        var previous = root.Q<Button>("prev-map");
+        var page = root.Q<Label>("page");
+        var controls = new[] { next, previous, root.Q<Button>("locked-mode"), root.Q<Button>("confirm") };
+        foreach (int width in new[] { 900, 460 })
+        {
+            stage.style.width = width;
+            root.EnableInClassList("compact", width < 610);
+            yield return null;
+            yield return null;
+            var initial = System.Array.ConvertAll(controls, button => button.worldBound);
+            string originalMap = root.Q<Label>("map-name").text;
+            Assert.That(page.text, Is.EqualTo("1/2"));
+            foreach (var (arrow, expectedPage) in new[] { (next, "2/2"), (next, "1/2"), (previous, "2/2"), (previous, "1/2") })
+            {
+                Submit(arrow);
+                yield return null;
+                yield return null;
+                for (int i = 0; i < controls.Length; i++)
+                    Assert.That(controls[i].worldBound, Is.EqualTo(initial[i]), $"{width}px / {controls[i].name}");
+                Assert.That(page.text, Is.EqualTo(expectedPage));
+                Assert.That(root.Q<Label>("map-name").text == originalMap, Is.EqualTo(expectedPage == "1/2"));
+            }
+        }
     }
 
     [UnityTest]
