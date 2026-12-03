@@ -15,6 +15,7 @@ namespace HolyWar.UI
         FighterInput input;
         FighterCamera rig;
         FighterMotor motor;
+        PracticeGrenade grenade;
         VisualElement root, field, panel;
         Label hint;
         Button tool, damage, exit;
@@ -37,6 +38,8 @@ namespace HolyWar.UI
                 walker = motor.Body;
             }
             rig = new FighterCamera(motor, view, MatchConfig.ThirdPerson);
+            grenade = PracticeGrenade.Create(transform, ground);
+            grenade.Exploded += OnGrenadeExploded;
             showAt = new float[targets.Length];
             root = GetComponent<UIDocument>().rootVisualElement;
             root.AddToClassList("match-document");
@@ -57,6 +60,8 @@ namespace HolyWar.UI
 
         void OnDisable()
         {
+            grenade.Exploded -= OnGrenadeExploded;
+            Destroy(grenade.gameObject);
             tool.clicked -= Cycle;
             damage.clicked -= ToggleGround;
             exit.clicked -= Leave;
@@ -68,14 +73,14 @@ namespace HolyWar.UI
             action = (action + 1) % Actions.Length;
             tool.text = "Действие · " + Actions[action];
             field.Q<Button>("fire").text = action == 0 ? "Огонь" : "Бросок";
-            RefreshHint(action == 0 ? "Нажмите на полосатую мишень." : "Коснитесь грунта, чтобы проверить воронку.");
+            RefreshHint(action == 0 ? "Нажмите на полосатую мишень." : "Коснитесь точки броска или нажмите «Бросок».");
         }
 
         void ToggleGround()
         {
             ground.optionalDamage = !ground.optionalDamage;
             damage.text = "Мягкий грунт · " + (ground.optionalDamage ? "вкл." : "выкл.");
-            RefreshHint("Участок в жёлтых столбиках всегда разрушается.");
+            RefreshHint("Между жёлтыми столбиками воронки возможны и при выключенном мягком грунте.");
         }
 
         void ChangeStance()
@@ -87,10 +92,16 @@ namespace HolyWar.UI
         void Press(Vector2 viewport)
         {
             var ray = view.ViewportPointToRay(viewport);
-            if (!Physics.Raycast(ray, out var hit, 200, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
-            if (action == 1) RefreshHint(hit.collider.GetComponent<RangeGround>() && ground.ApplyImpact(hit.point)
-                ? "Воронка образована." : "Здесь грунт сохраняет форму.");
-            if (action != 0) { rig.Shake(.25f); return; }
+            bool hitSurface = Physics.Raycast(ray, out var hit, 200, FighterMotor.WorldMask, QueryTriggerInteraction.Ignore);
+            if (action == 1)
+            {
+                Vector3 origin = walker.transform.position + Vector3.up * (motor.EyeHeight * .75f)
+                    + walker.transform.right * .22f + walker.transform.forward * .32f;
+                if (grenade.TryThrow(origin, hitSurface ? hit.point : ray.GetPoint(200)))
+                    RefreshHint("Граната в полёте.");
+                return;
+            }
+            if (!hitSurface) return;
             rig.Recoil(1);
             for (int i = 0; i < targets.Length; i++)
             {
@@ -102,6 +113,13 @@ namespace HolyWar.UI
                 return;
             }
             RefreshHint("Мимо.");
+        }
+
+        void OnGrenadeExploded(Vector3 position, bool crater)
+        {
+            float distance = Vector3.Distance(position, walker.transform.position);
+            rig.Shake(.12f * Mathf.Clamp01(1 - distance / 12f));
+            if (action == 1) RefreshHint(crater ? "На грунте осталась неглубокая воронка." : "Взрыв без воронки.");
         }
 
         void RefreshHint(string message)

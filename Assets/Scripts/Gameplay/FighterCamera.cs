@@ -4,6 +4,11 @@ namespace HolyWar.Gameplay
 {
     public sealed class FighterCamera
     {
+        const string Preferences = "holywar.camera.";
+        public const float MinSensitivity = .1f;
+        public const float MaxSensitivity = 5f;
+        public const float DefaultSensitivity = 1f;
+
         readonly FighterMotor motor;
         readonly Camera view;
         readonly bool thirdPerson;
@@ -11,12 +16,26 @@ namespace HolyWar.Gameplay
         float pitch, height, lean, kick, shake;
         public float Yaw { get; private set; }
 
+        public static float HorizontalSensitivity
+        {
+            get => ReadSensitivity("X");
+            set => WriteSensitivity("X", value);
+        }
+
+        public static float VerticalSensitivity
+        {
+            get => ReadSensitivity("Y");
+            set => WriteSensitivity("Y", value);
+        }
+
         public FighterCamera(FighterMotor motor, Camera view, bool thirdPerson)
         {
             this.motor = motor;
             this.view = view;
             this.thirdPerson = thirdPerson;
-            sensitivity = new Vector2(Axis("X"), Axis("Y"));
+            sensitivity = new Vector2(
+                PlayerPrefs.GetInt(Preferences + "invertX") == 1 ? -HorizontalSensitivity : HorizontalSensitivity,
+                PlayerPrefs.GetInt(Preferences + "invertY") == 1 ? -VerticalSensitivity : VerticalSensitivity);
             height = motor.EyeHeight;
             view.orthographic = false;
             view.fieldOfView = 68;
@@ -24,12 +43,11 @@ namespace HolyWar.Gameplay
             Step(Vector2.zero, 0, 0);
         }
 
-        static float Axis(string axis)
-        {
-            string key = "holywar.camera.";
-            float scale = Mathf.Clamp(PlayerPrefs.GetFloat(key + "sensitivity" + axis, 1), .1f, 5f);
-            return PlayerPrefs.GetInt(key + "invert" + axis) == 1 ? -scale : scale;
-        }
+        static float ReadSensitivity(string axis) =>
+            Mathf.Clamp(PlayerPrefs.GetFloat(Preferences + "sensitivity" + axis, DefaultSensitivity), MinSensitivity, MaxSensitivity);
+
+        static void WriteSensitivity(string axis, float value) =>
+            PlayerPrefs.SetFloat(Preferences + "sensitivity" + axis, Mathf.Clamp(value, MinSensitivity, MaxSensitivity));
 
         public void Recoil(float degrees) => kick = Mathf.Clamp(kick + degrees, 0, 12);
         public void Shake(float strength) => shake = Mathf.Clamp01(shake + strength);

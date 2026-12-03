@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="settings-layout">
+        <ui:VisualElement class="settings-nav">
+            <ui:Label text="Чувствительность" class="settings-section" />
+        </ui:VisualElement>
+        <ui:VisualElement class="settings-card">
+            <ui:Label text="Обзор камеры" class="settings-title" />
+            <ui:Label text="Скорость поворота камеры мышью и касанием." class="settings-description" />
+            <ui:VisualElement class="sensitivity-row">
+                <ui:SliderInt name="sensitivity-x" label="По горизонтали" class="sensitivity-slider" />
+                <ui:Label name="sensitivity-x-value" class="sensitivity-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="sensitivity-row">
+                <ui:SliderInt name="sensitivity-y" label="По вертикали" class="sensitivity-slider" />
+                <ui:Label name="sensitivity-y-value" class="sensitivity-value" />
+            </ui:VisualElement>
+            <ui:Button name="reset-sensitivity" text="По умолчанию" class="settings-reset" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

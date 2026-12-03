@@ -1,4 +1,5 @@
 using System.Collections;
+using HolyWar.Gameplay;
 using HolyWar.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -107,12 +108,70 @@ public class MenuNavigationTests
             Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
             yield return AfterTransition;
         }
-        Submit(root.Q("content").Query<Button>().Where(b => b.text == "Настройки").First());
-        Assert.That(router.HasModal, Is.True);
+        var settings = root.Q("header").Q<Button>("open-settings");
+        Assert.That(root.Q("content").Query<Button>().Where(b => b.text == "Настройки").First(), Is.Null);
+        Submit(settings);
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.Settings));
         yield return AfterTransition;
-        Submit(root.Q<Button>("close"));
+        Submit(root.Q<Button>("back-settings"));
+        yield return AfterTransition;
+        Assert.That(router.Current, Is.EqualTo(MenuScreen.Lobby));
+        Assert.That(settings.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
         Assert.That(root.Q<Label>("launch-title").text, Does.Contain("Карта Б"));
         Assert.That(Object.FindObjectsByType<MenuRouter>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+    }
+
+    [UnityTest]
+    public IEnumerator CameraSensitivityPersistsAndChangesBothAxesInMatch()
+    {
+        const string xKey = "holywar.camera.sensitivityX";
+        const string yKey = "holywar.camera.sensitivityY";
+        bool hadX = PlayerPrefs.HasKey(xKey), hadY = PlayerPrefs.HasKey(yKey);
+        float previousX = PlayerPrefs.GetFloat(xKey), previousY = PlayerPrefs.GetFloat(yKey);
+        try
+        {
+            PlayerPrefs.SetFloat(xKey, .75f);
+            PlayerPrefs.SetFloat(yKey, 1.25f);
+            Submit(root.Q<Button>("open-settings"));
+            var x = root.Q<SliderInt>("sensitivity-x");
+            var y = root.Q<SliderInt>("sensitivity-y");
+            Assert.That(x.value, Is.EqualTo(75));
+            Assert.That(y.value, Is.EqualTo(125));
+            Submit(root.Q<Button>("reset-sensitivity"));
+            Assert.That(x.value, Is.EqualTo(100));
+            Assert.That(y.value, Is.EqualTo(100));
+            x.value = 200;
+            y.value = 50;
+            Assert.That(root.Q<Label>("sensitivity-x-value").text, Is.EqualTo("200%"));
+            Assert.That(root.Q<Label>("sensitivity-y-value").text, Is.EqualTo("50%"));
+            yield return AfterTransition;
+            Submit(root.Q<Button>("back-settings"));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            root = Object.FindAnyObjectByType<MenuRouter>().GetComponent<UIDocument>().rootVisualElement;
+            Submit(root.Q<Button>("open-settings"));
+            Assert.That(root.Q<SliderInt>("sensitivity-x").value, Is.EqualTo(200));
+            Assert.That(root.Q<SliderInt>("sensitivity-y").value, Is.EqualTo(50));
+            yield return AfterTransition;
+            Submit(root.Q<Button>("back-settings"));
+            yield return AfterTransition;
+            Submit(root.Q<Button>("launch"));
+            yield return AwaitScene("GreyboxMatch");
+
+            var camera = Camera.main.transform;
+            Vector3 before = camera.eulerAngles;
+            Object.FindAnyObjectByType<GreyboxArena>().Control(Vector2.zero, new Vector2(10, 10), false, 0, 0);
+            Vector3 after = camera.eulerAngles;
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(before.y, after.y)), Is.EqualTo(20).Within(.05f));
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(before.x, after.x)), Is.EqualTo(5).Within(.05f));
+        }
+        finally
+        {
+            if (hadX) PlayerPrefs.SetFloat(xKey, previousX);
+            else PlayerPrefs.DeleteKey(xKey);
+            if (hadY) PlayerPrefs.SetFloat(yKey, previousY);
+            else PlayerPrefs.DeleteKey(yKey);
+            PlayerPrefs.Save();
+        }
     }
 
     [UnityTest]
