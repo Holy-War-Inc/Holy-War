@@ -20,6 +20,7 @@ namespace HolyWar.UI
         string SelectionId => $"{ModeId}/{MapId}";
         public string Mode => IsPractice ? "Тренировка" : "Командный бой";
         public string Map => IsPractice ? "Долина ручья" : "Greybox";
+        public string DisplayMap => IsPractice ? Map : "Литейный двор";
         public string ScenePath => IsPractice ? "Assets/Scenes/TestRange.unity" : "Assets/Scenes/GreyboxMatch.unity";
         public int TeamSize => 5;
         public int ScoreLimit => 50;

@@ -4,17 +4,17 @@
     <Style src="Menu.uss" />
     <ui:VisualElement name="safe" class="safe">
         <ui:VisualElement name="header" class="header">
-            <ui:VisualElement class="insignia" />
-            <ui:Label text="HOLY WAR" class="brand" />
+            <ui:VisualElement name="lobby-profile">
+                <ui:Button name="open-settings" text="Настройки" class="header-action header-settings">
+                    <ui:VisualElement class="settings-icon" picking-mode="Ignore">
+                        <ui:VisualElement class="settings-icon-track" picking-mode="Ignore" />
+                        <ui:VisualElement class="settings-icon-track" picking-mode="Ignore" />
+                        <ui:VisualElement class="settings-icon-mark settings-icon-mark-top" picking-mode="Ignore" />
+                        <ui:VisualElement class="settings-icon-mark settings-icon-mark-bottom" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
             <ui:Label name="breadcrumb" class="breadcrumb" />
-            <ui:Button name="open-settings" text="Настройки" class="header-action header-settings">
-                <ui:VisualElement class="settings-icon" picking-mode="Ignore">
-                    <ui:VisualElement class="settings-icon-track" picking-mode="Ignore" />
-                    <ui:VisualElement class="settings-icon-track" picking-mode="Ignore" />
-                    <ui:VisualElement class="settings-icon-mark settings-icon-mark-top" picking-mode="Ignore" />
-                    <ui:VisualElement class="settings-icon-mark settings-icon-mark-bottom" picking-mode="Ignore" />
-                </ui:VisualElement>
-            </ui:Button>
             <ui:Button name="back-settings" text="‹  Назад" class="header-action header-back" />
         </ui:VisualElement>
         <ui:ScrollView name="scroll" class="scroll">
@@ -28,6 +28,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:ScrollView>
+        <ui:VisualElement name="lobby-footer" />
     </ui:VisualElement>
     <ui:VisualElement name="overlay" class="overlay" picking-mode="Position">
         <ui:VisualElement class="dialog">

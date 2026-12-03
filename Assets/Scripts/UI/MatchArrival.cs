@@ -40,7 +40,7 @@ namespace HolyWar.UI
             retry.clicked += Replay;
             field.RegisterCallback<GeometryChangedEvent>(OnLayout);
             config = MatchConfig.Active?.IsPractice == false ? MatchConfig.Active : MatchConfig.TeamDeathmatch;
-            root.Q<Label>("arrival-mode").text = $"{config.Map}   /   {config.Mode}   /   {config.Format}";
+            root.Q<Label>("arrival-mode").text = $"{config.DisplayMap}   /   {config.Mode}   /   {config.Format}";
             match = new Deathmatch(config.TeamSize, config.ScoreLimit, config.TimeLimitMinutes * 60);
             arena = new GameObject("Greybox Arena").AddComponent<GreyboxArena>();
             arena.transform.SetParent(transform, false);

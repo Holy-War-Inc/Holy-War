@@ -13,9 +13,17 @@ namespace HolyWar.UI
             camera.transform.SetPositionAndRotation(new Vector3(0, 2, -6), Quaternion.Euler(8, 0, 0));
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(55, 62, 57, 255);
-            camera.fieldOfView = 40;
+            camera.fieldOfView = 35;
             Add(stage.transform, PrimitiveType.Cube, new Vector3(0, -.55f, 2), new Vector3(36, 1, 18), new Color32(58, 64, 58, 255));
             Add(stage.transform, PrimitiveType.Cylinder, Vector3.zero, new Vector3(2.6f, .12f, 2.6f), new Color32(106, 105, 84, 255));
+            var steel = new Color32(38, 45, 43, 255);
+            Add(stage.transform, PrimitiveType.Cube, new Vector3(0, 3, 5), new Vector3(28, 7, .3f), steel);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Add(stage.transform, PrimitiveType.Cube, new Vector3(side * 4.5f, 3, 4.7f), new Vector3(.65f, 6, .6f), steel);
+                Add(stage.transform, PrimitiveType.Cube, new Vector3(side * 4.5f, 2.4f, 4.35f), new Vector3(.12f, 1.8f, .08f), new Color32(136, 121, 82, 255));
+            }
+            Add(stage.transform, PrimitiveType.Cube, new Vector3(0, 3.9f, 4.6f), new Vector3(9.7f, .32f, .55f), steel);
             return stage;
         }
 
@@ -24,6 +32,11 @@ namespace HolyWar.UI
             var fighter = Object.Instantiate(model, stage);
             fighter.transform.SetLocalPositionAndRotation(Vector3.up * .12f, Quaternion.Euler(0, 165, 0));
             return fighter;
+        }
+
+        public static void AnimateIdle(Transform fighter, float time)
+        {
+            fighter.localPosition = Vector3.up * (.12f + .012f * Mathf.Sin(time * 2f));
         }
 
         internal sealed class DragRotation : PointerManipulator
