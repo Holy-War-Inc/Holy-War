@@ -21,9 +21,11 @@ namespace HolyWar.UI
         readonly Dictionary<MenuScreen, Action<VisualElement>> panels = new();
         VisualElement root, safe, content, overlay;
         ScrollView scroll, choices;
-        Button close;
+        Button close, openSettings, backSettings;
         MatchSetupView matchSetup;
         VisualElement setupElement;
+        SettingsView settingsView;
+        VisualElement settingsElement;
         bool launching;
         GameObject lobbyStage;
         GameObject lobbySkin;
@@ -51,6 +53,16 @@ namespace HolyWar.UI
                 setupElement = instance;
                 matchSetup = new MatchSetupView(instance, ConfirmSelection, Back);
             }
+            var settings = root.Q("settings-view");
+            if (settings != null && settings != settingsElement)
+            {
+                settingsElement = settings;
+                settingsView = new SettingsView(settings);
+            }
+            openSettings = root.Q<Button>("open-settings");
+            backSettings = root.Q<Button>("back-settings");
+            openSettings.clicked += OpenSettings;
+            backSettings.clicked += Back;
             if (Mode == null && Map == null)
             {
                 var config = MatchConfig.LoadSelection();
@@ -78,6 +90,8 @@ namespace HolyWar.UI
             safe.RemoveManipulator(skinRotation);
             Destroy(lobbyStage);
             escape.Dispose();
+            openSettings.clicked -= OpenSettings;
+            backSettings.clicked -= Back;
             close.clicked -= CloseModal;
             root.UnregisterCallback<GeometryChangedEvent>(OnGeometry);
             root.UnregisterCallback<NavigationCancelEvent>(OnCancel);
@@ -93,6 +107,8 @@ namespace HolyWar.UI
         }
 
         void HandleEscape(InputAction.CallbackContext context) => Back();
+
+        void OpenSettings() => Open(MenuScreen.Settings);
 
         void Update() => ApplyInsets();
 
@@ -223,20 +239,22 @@ namespace HolyWar.UI
         {
             skinRotation.Cancel();
             bool lobby = Current == MenuScreen.Lobby;
+            bool settings = Current == MenuScreen.Settings;
             bool showStage = lobby || Current == MenuScreen.Operator;
             root.EnableInClassList("lobby", lobby);
             root.EnableInClassList("operator", Current == MenuScreen.Operator);
+            root.EnableInClassList("settings", settings);
             lobbyStage.SetActive(showStage);
             lastSize = Vector2.zero;
             content.Clear();
             scroll.scrollOffset = Vector2.zero;
             root.Q<Label>("heading").text = Titles[(int)Current];
-            root.Q<Label>("breadcrumb").text = Current == MenuScreen.Lobby ? "Меню" : "Меню  /  " + Titles[(int)Current];
+            root.Q<Label>("breadcrumb").text = lobby || settings ? Titles[(int)Current] : "Меню  /  " + Titles[(int)Current];
             if (panels.TryGetValue(Current, out var render)) render(content);
             else DrawDefaultPanel();
-            if (Current != MenuScreen.Lobby && Current != MenuScreen.MatchSetup && Current != MenuScreen.Operator)
+            if (!lobby && !settings && Current != MenuScreen.MatchSetup && Current != MenuScreen.Operator)
                 ActionButton(content, "Назад", Back);
-            if (!HasModal) content.Q<Button>()?.Focus();
+            if (!HasModal && !settings) content.Q<Button>()?.Focus();
         }
 
         void UpdateLobbySkin()
@@ -361,6 +379,7 @@ namespace HolyWar.UI
                 return;
             }
             launching = true;
+            openSettings.SetEnabled(false);
             skinRotation.Cancel();
             MatchConfig.Active = config;
             RenderState(content, ContentState.Loading, config.Mode + "   /   " + config.Map);
@@ -377,8 +396,11 @@ namespace HolyWar.UI
                 content.Add(group);
                 foreach (var screen in new[] { MenuScreen.Loadout, MenuScreen.Operator, MenuScreen.Tasks, MenuScreen.Result })
                     ActionButton(group, Titles[(int)screen], () => Open(screen));
-                ActionButton(group, "Настройки", () => ShowModal("Настройки", box =>
-                    Detail(box, "Здесь будут общие настройки игры.")));
+                return;
+            }
+            if (Current == MenuScreen.Settings)
+            {
+                settingsView.Show(content);
                 return;
             }
             if (Current == MenuScreen.MatchSetup)

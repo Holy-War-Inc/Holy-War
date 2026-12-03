@@ -1,11 +1,21 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="MatchSetup" src="MatchSetup.uxml" />
+    <ui:Template name="Settings" src="Settings.uxml" />
     <Style src="Menu.uss" />
     <ui:VisualElement name="safe" class="safe">
-        <ui:VisualElement class="header">
+        <ui:VisualElement name="header" class="header">
             <ui:VisualElement class="insignia" />
             <ui:Label text="HOLY WAR" class="brand" />
             <ui:Label name="breadcrumb" class="breadcrumb" />
+            <ui:Button name="open-settings" text="Настройки" class="header-action header-settings">
+                <ui:VisualElement class="settings-icon" picking-mode="Ignore">
+                    <ui:VisualElement class="settings-icon-track" picking-mode="Ignore" />
+                    <ui:VisualElement class="settings-icon-track" picking-mode="Ignore" />
+                    <ui:VisualElement class="settings-icon-mark settings-icon-mark-top" picking-mode="Ignore" />
+                    <ui:VisualElement class="settings-icon-mark settings-icon-mark-bottom" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:Button>
+            <ui:Button name="back-settings" text="‹  Назад" class="header-action header-back" />
         </ui:VisualElement>
         <ui:ScrollView name="scroll" class="scroll">
             <ui:VisualElement class="stage">
@@ -13,6 +23,7 @@
                     <ui:Label name="heading" class="heading" />
                     <ui:VisualElement name="content">
                         <ui:Instance template="MatchSetup" name="match-setup" />
+                        <ui:Instance template="Settings" name="settings-view" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
