@@ -399,7 +399,6 @@ namespace HolyWar.UI
             copy.Add(CreateCardLabel(title, "lobby-card-title"));
             if (note != null) copy.Add(CreateCardLabel(note, "lobby-card-note"));
             button.Add(copy);
-            if (action != null) button.Add(CreateLobbyIcon("chevron"));
             button.SetEnabled(action != null);
             group.Add(button);
             return button;
@@ -436,7 +435,6 @@ namespace HolyWar.UI
                 config.IsPractice ? "Стрельбище  ·  Свободная практика" : $"{config.Format}  ·  {config.TimeLimitMinutes} мин";
             info.Add(CreateCardLabel(detail, "card-copy"));
             card.Add(info);
-            card.Add(CreateCardLabel("›", "launch-arrow"));
             dock.Add(card);
 
             var launch = ActionButton(dock, "Играть", StartMatch);

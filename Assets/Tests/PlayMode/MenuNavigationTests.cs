@@ -62,6 +62,7 @@ public class MenuNavigationTests
         Assert.That(reloaded.Current, Is.EqualTo(MenuScreen.LocalGame));
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
         Assert.That(root.Q("lobby-features"), Is.Null);
+        Assert.That(root.Q<Button>("edit-match").Q(className: "launch-arrow"), Is.Null);
         Assert.That(root.Q<Label>("launch-title").text, Does.Contain(config.DisplayMap));
         yield return AfterTransition;
         var launch = root.Q<Button>("launch");
@@ -113,6 +114,8 @@ public class MenuNavigationTests
             Is.EqualTo(Mathf.Clamp01(SystemInfo.batteryLevel) * 100f).Within(.01f));
         Assert.That(root.Q("lobby-features").Q("nav-store"), Is.Not.Null);
         Assert.That(root.Q("lobby-modes").Q("local-game"), Is.Not.Null);
+        foreach (var key in new[] { "nav-store", "local-game", "nav-loadout" })
+            Assert.That(root.Q<Button>(key).Q(className: "chevron-icon"), Is.Null, key);
         Assert.That(root.Q("lobby-modes").Q("nav-loadout"), Is.Null);
         foreach (var key in new[] { "online-game", "hardcore-game", "lobby-events", "lobby-tasks", "lobby-pass" })
         {
