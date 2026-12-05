@@ -2,17 +2,69 @@
     <ui:Template name="MatchSetup" src="MatchSetup.uxml" />
     <ui:Template name="Settings" src="Settings.uxml" />
     <Style src="Menu.uss" />
+    <Style src="Lobby/Lobby.uss" />
     <ui:VisualElement name="safe" class="safe">
         <ui:VisualElement name="header" class="header">
-            <ui:VisualElement name="lobby-profile">
-                <ui:Button name="open-settings" text="Настройки" class="header-action header-settings">
-                    <ui:VisualElement class="settings-icon" picking-mode="Ignore">
-                        <ui:VisualElement class="settings-icon-track" picking-mode="Ignore" />
-                        <ui:VisualElement class="settings-icon-track" picking-mode="Ignore" />
-                        <ui:VisualElement class="settings-icon-mark settings-icon-mark-top" picking-mode="Ignore" />
-                        <ui:VisualElement class="settings-icon-mark settings-icon-mark-bottom" picking-mode="Ignore" />
+            <ui:VisualElement name="lobby-chrome" class="lobby-chrome">
+                <ui:VisualElement class="lobby-account">
+                    <ui:Button name="lobby-profile" class="profile-button" tooltip="Профиль и опыт">
+                        <ui:VisualElement name="avatar" class="profile-avatar" picking-mode="Ignore" />
+                        <ui:VisualElement class="profile-identity" picking-mode="Ignore">
+                            <ui:Label name="player-name" class="profile-name" text="Игрок" picking-mode="Ignore" />
+                            <ui:VisualElement class="profile-level-row" picking-mode="Ignore">
+                                <ui:Label name="player-level" class="profile-level" text="Ур. 1" picking-mode="Ignore" />
+                                <ui:VisualElement name="xp" class="profile-xp-track" picking-mode="Ignore">
+                                    <ui:VisualElement name="xp-fill" class="profile-xp-fill" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:VisualElement class="lobby-wallet">
+                        <ui:VisualElement class="lobby-wallet-balance" tooltip="Припасы · игровая валюта">
+                            <ui:Label text="ПРИПАСЫ" class="lobby-wallet-name" picking-mode="Ignore" />
+                            <ui:VisualElement class="lobby-wallet-amount" picking-mode="Ignore">
+                                <ui:VisualElement class="lobby-icon supplies-icon" picking-mode="Ignore" />
+                                <ui:Label name="supplies-balance" text="0" class="lobby-wallet-value" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="lobby-wallet-balance" tooltip="Сплав · премиальная валюта">
+                            <ui:Label text="СПЛАВ" class="lobby-wallet-name" picking-mode="Ignore" />
+                            <ui:VisualElement class="lobby-wallet-amount" picking-mode="Ignore">
+                                <ui:VisualElement class="lobby-icon alloy-icon" picking-mode="Ignore" />
+                                <ui:Label name="alloy-balance" text="0" class="lobby-wallet-value" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
                     </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="lobby-tools">
+                    <ui:VisualElement class="lobby-divider" picking-mode="Ignore" />
+                    <ui:Button name="notices" class="lobby-ghost" tooltip="Уведомления">
+                        <ui:VisualElement class="lobby-icon bell-icon" picking-mode="Ignore" />
+                        <ui:VisualElement class="lobby-notice-dot" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:VisualElement class="lobby-divider" picking-mode="Ignore" />
+                    <ui:Button name="open-settings" class="lobby-ghost" tooltip="Настройки">
+                        <ui:VisualElement class="lobby-icon gear-icon" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:VisualElement class="lobby-divider" picking-mode="Ignore" />
+                    <ui:VisualElement name="device-status" class="lobby-device-status">
+                        <ui:VisualElement name="network-icon" class="lobby-network-icon" />
+                        <ui:VisualElement class="lobby-battery">
+                            <ui:VisualElement class="lobby-battery-outline" picking-mode="Ignore">
+                                <ui:VisualElement name="battery-fill" class="lobby-battery-fill" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="lobby-battery-pin" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="local-header">
+                <ui:Button name="local-back" class="local-back" tooltip="Вернуться в лобби">
+                    <ui:VisualElement class="local-back-arrow" picking-mode="Ignore" />
+                    <ui:Label text="Назад" class="local-back-label" picking-mode="Ignore" />
                 </ui:Button>
+                <ui:VisualElement class="local-header-divider" picking-mode="Ignore" />
+                <ui:Label text="Локальная игра" class="local-header-title" />
             </ui:VisualElement>
             <ui:Label name="breadcrumb" class="breadcrumb" />
             <ui:Button name="back-settings" text="‹  Назад" class="header-action header-back" />
@@ -28,7 +80,6 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:ScrollView>
-        <ui:VisualElement name="lobby-footer" />
     </ui:VisualElement>
     <ui:VisualElement name="overlay" class="overlay" picking-mode="Position">
         <ui:VisualElement class="dialog">

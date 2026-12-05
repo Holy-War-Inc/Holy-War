@@ -5,38 +5,70 @@ namespace HolyWar.UI
 {
     internal static class LobbyStage
     {
-        public static GameObject Create(Transform parent)
+        const float BackdropDistance = 11.5f;
+
+        public static GameObject Create(Transform parent, out Renderer backdrop)
         {
             var stage = new GameObject("Площадка оператора");
             stage.transform.SetParent(parent, false);
             var camera = Camera.main;
             camera.transform.SetPositionAndRotation(new Vector3(0, 2, -6), Quaternion.Euler(8, 0, 0));
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color32(55, 62, 57, 255);
+            camera.backgroundColor = new Color32(29, 36, 40, 255);
             camera.fieldOfView = 35;
-            Add(stage.transform, PrimitiveType.Cube, new Vector3(0, -.55f, 2), new Vector3(36, 1, 18), new Color32(58, 64, 58, 255));
-            Add(stage.transform, PrimitiveType.Cylinder, Vector3.zero, new Vector3(2.6f, .12f, 2.6f), new Color32(106, 105, 84, 255));
-            var steel = new Color32(38, 45, 43, 255);
-            Add(stage.transform, PrimitiveType.Cube, new Vector3(0, 3, 5), new Vector3(28, 7, .3f), steel);
-            for (int side = -1; side <= 1; side += 2)
+            backdrop = null;
+            var hangar = Resources.Load<Material>("HolyWarLobbyHangarMaterial");
+            if (hangar)
             {
-                Add(stage.transform, PrimitiveType.Cube, new Vector3(side * 4.5f, 3, 4.7f), new Vector3(.65f, 6, .6f), steel);
-                Add(stage.transform, PrimitiveType.Cube, new Vector3(side * 4.5f, 2.4f, 4.35f), new Vector3(.12f, 1.8f, .08f), new Color32(136, 121, 82, 255));
+                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = "Фон ангара";
+                quad.transform.SetParent(stage.transform, false);
+                quad.transform.SetPositionAndRotation(camera.transform.position + camera.transform.forward * BackdropDistance,
+                    camera.transform.rotation);
+                quad.GetComponent<Collider>().enabled = false;
+                backdrop = quad.GetComponent<Renderer>();
+                backdrop.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                backdrop.receiveShadows = false;
+                backdrop.sharedMaterial = hangar;
+                FitBackdrop(backdrop, camera);
             }
-            Add(stage.transform, PrimitiveType.Cube, new Vector3(0, 3.9f, 4.6f), new Vector3(9.7f, .32f, .55f), steel);
+            var shadowMaterial = Resources.Load<Material>("HolyWarLobbyFloorShadow");
+            if (shadowMaterial)
+            {
+                var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                floor.name = "Пол ангара";
+                floor.transform.SetParent(stage.transform, false);
+                floor.GetComponent<Collider>().enabled = false;
+                var renderer = floor.GetComponent<Renderer>();
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.sharedMaterial = shadowMaterial;
+            }
             return stage;
+        }
+
+        public static void FitBackdrop(Renderer backdrop, Camera camera)
+        {
+            if (!backdrop) return;
+            var texture = backdrop.sharedMaterial.mainTexture;
+            float imageAspect = (float)texture.width / texture.height;
+            float visibleHeight = 2 * BackdropDistance * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2);
+            float width = visibleHeight * Mathf.Max(imageAspect, camera.aspect);
+            backdrop.transform.localScale = new Vector3(width, width / imageAspect, 1);
         }
 
         public static GameObject ShowSkin(Transform stage, GameObject model)
         {
             var fighter = Object.Instantiate(model, stage);
-            fighter.transform.SetLocalPositionAndRotation(Vector3.up * .12f, Quaternion.Euler(0, 165, 0));
+            fighter.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 165, 0));
+            var renderers = fighter.GetComponentsInChildren<Renderer>();
+            if (renderers.Length > 0)
+            {
+                float soleHeight = renderers[0].bounds.min.y;
+                foreach (var renderer in renderers)
+                    soleHeight = Mathf.Min(soleHeight, renderer.bounds.min.y);
+                fighter.transform.position += Vector3.up * (stage.position.y - soleHeight);
+            }
             return fighter;
-        }
-
-        public static void AnimateIdle(Transform fighter, float time)
-        {
-            fighter.localPosition = Vector3.up * (.12f + .012f * Mathf.Sin(time * 2f));
         }
 
         internal sealed class DragRotation : PointerManipulator
@@ -135,18 +167,6 @@ namespace HolyWar.UI
                 pointerId = -1;
                 target.ReleasePointer(captured);
             }
-        }
-
-        static void Add(Transform parent, PrimitiveType kind, Vector3 position, Vector3 scale, Color color)
-        {
-            var obj = GameObject.CreatePrimitive(kind);
-            obj.transform.SetParent(parent, false);
-            obj.transform.localPosition = position;
-            obj.transform.localScale = scale;
-            obj.GetComponent<Collider>().enabled = false;
-            var properties = new MaterialPropertyBlock();
-            properties.SetColor("_BaseColor", color);
-            obj.GetComponent<Renderer>().SetPropertyBlock(properties);
         }
     }
 }

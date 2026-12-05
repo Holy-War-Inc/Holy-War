@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e080855a1b5107e46a38e6bd9838c2aa, type: 3}
+  m_Name: TrainingRifle
+  m_EditorClassIdentifier: HolyWar.Gameplay::HolyWar.Gameplay.WeaponDefinition
+  id: training-rifle
+  displayName: "\u0423\u0447\u0435\u0431\u043D\u0430\u044F \u0432\u0438\u043D\u0442\u043E\u0432\u043A\u0430"
+  weaponType: 0
+  fireMode: 1
+  stats:
+    BaseDamage: 25
+    RoundsPerMinute: 600
+    SpreadDegrees: 1
+    RecoilDegrees: {x: 0.5, y: 1}
+    ProjectileSpeed: 0
+    MagazineCapacity: 30
+    ReloadSeconds: 2
+    MaximumRange: 100
+  weaponPrefab: {fileID: 0}
+  projectilePrefab: {fileID: 0}
+  muzzlePath:
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}
+  muzzleEffect: {fileID: 0}
